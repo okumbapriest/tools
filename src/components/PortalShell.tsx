@@ -84,7 +84,7 @@ export default function PortalShell({
         <div className="portal-content">{children}</div>
       </main>
       <footer className="portal-footer">
-        <span className="portal-footer-brand">TOOLROOM</span><span className="portal-footer-separator">|</span>
+        <span className="portal-footer-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18l-2-4H5l-2 4Zm4-5c1-3 3-4 5-4s4 1 5 4M9 2v4m6-4v4M5 12v8h14v-8M2 20h20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>TOOLROOM</span><span className="portal-footer-separator">|</span>
         <span>Construction Tool Management System</span><small>v1.0.0</small>
       </footer>
     </div>

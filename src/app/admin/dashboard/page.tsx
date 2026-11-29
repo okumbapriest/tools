@@ -38,8 +38,8 @@ export default async function AdminDashboardPage() {
           <h2 className="portal-panel-title mb-4">Current Storekeeper</h2>
           {storekeeper ? (
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold text-2xl">
-                {(storekeeper.users?.full_name || 'Storekeeper').charAt(0).toUpperCase()}
+              <div className="w-16 h-16 rounded-full bg-blue-100 overflow-hidden flex items-center justify-center">
+                <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dceaff"/><circle cx="32" cy="23" r="12" fill="#2563eb"/><path d="M8 58c2-14 11-21 24-21s22 7 24 21" fill="#1d4ed8"/></svg>
               </div>
               <div className="min-w-0">
                 <p className="font-bold text-slate-900">{storekeeper.users?.full_name || 'Storekeeper'}</p>
@@ -72,16 +72,16 @@ export default async function AdminDashboardPage() {
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7edf7" strokeWidth="5"/>
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2563eb" strokeWidth="5" strokeDasharray={`${storePercent} ${100-storePercent}`} strokeLinecap="round"/>
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#173f8a" strokeWidth="5" strokeDasharray={`${issuedPercent} ${100-issuedPercent}`} strokeDashoffset={`-${storePercent}`} strokeLinecap="round"/>
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ef4444" strokeWidth="5" strokeDasharray={`${damagedPercent} ${100-damagedPercent}`} strokeDashoffset={`-${storePercent+issuedPercent}`} strokeLinecap="round"/>
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f59e0b" strokeWidth="5" strokeDasharray={`${repairPercent} ${100-repairPercent}`} strokeDashoffset={`-${storePercent+issuedPercent+damagedPercent}`} strokeLinecap="round"/>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f59e0b" strokeWidth="5" strokeDasharray={`${damagedPercent} ${100-damagedPercent}`} strokeDashoffset={`-${storePercent+issuedPercent}`} strokeLinecap="round"/>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#8da3c7" strokeWidth="5" strokeDasharray={`${repairPercent} ${100-repairPercent}`} strokeDashoffset={`-${storePercent+issuedPercent+damagedPercent}`} strokeLinecap="round"/>
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="text-xl text-slate-900">{stats.total_tools.toLocaleString()}</strong><span className="text-xs text-slate-500">Total</span></div>
             </div>
             <div className="flex-1 space-y-2 text-xs">
               <Legend color="bg-blue-600" label="In Store" value={stats.in_store}/>
               <Legend color="bg-blue-900" label="Issued" value={stats.issued}/>
-              <Legend color="bg-red-500" label="Damaged" value={stats.damaged}/>
-              <Legend color="bg-amber-500" label="Under Repair" value={stats.under_repair || 0}/>
+              <Legend color="bg-amber-500" label="Damaged" value={stats.damaged}/>
+              <Legend color="bg-slate-400" label="Under Repair" value={stats.under_repair || 0}/>
             </div>
           </div>
         </section>
