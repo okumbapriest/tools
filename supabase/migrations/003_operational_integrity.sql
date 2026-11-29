@@ -97,16 +97,19 @@ BEGIN
     END
     WHERE i.id = v_issue_id;
   END IF;
+
   RETURN NULL;
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_issue_items_after_insert ON public.issue_items;
-DROP TRIGGER IF EXISTS trg_issue_items_after_delete ON public.issue_items;
-DROP TRIGGER IF EXISTS trg_return_items_after_insert ON public.return_items;
+-- Drop the actual trigger names so this script can be rerun.
+DROP TRIGGER IF EXISTS trg_issue_items_reconcile ON public.issue_items;
+DROP TRIGGER IF EXISTS trg_return_items_reconcile ON public.return_items;
+
 CREATE TRIGGER trg_issue_items_reconcile
 AFTER INSERT OR UPDATE OR DELETE ON public.issue_items
 FOR EACH ROW EXECUTE FUNCTION public.reconcile_toolroom_item_balance();
+
 CREATE TRIGGER trg_return_items_reconcile
 AFTER INSERT OR UPDATE OR DELETE ON public.return_items
 FOR EACH ROW EXECUTE FUNCTION public.reconcile_toolroom_item_balance();
@@ -123,19 +126,41 @@ DECLARE
   v_ref text;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+
   IF NOT EXISTS (
-    SELECT 1 FROM public.user_roles ur JOIN public.roles r ON r.id = ur.role_id
-    WHERE ur.user_id = v_user AND ur.status = 'active' AND r.name = 'storekeeper'
-  ) THEN RAISE EXCEPTION 'Only an active storekeeper can issue tools'; END IF;
+    SELECT 1
+    FROM public.user_roles ur
+    JOIN public.roles r ON r.id = ur.role_id
+    WHERE ur.user_id = v_user
+      AND ur.status = 'active'
+      AND r.name = 'storekeeper'
+  ) THEN
+    RAISE EXCEPTION 'Only an active storekeeper can issue tools';
+  END IF;
+
   IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'At least one tool is required';
   END IF;
 
-  v_ref := COALESCE(NULLIF(p_issue->>'reference',''), 'ISSUE-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)));
-  INSERT INTO public.issues(reference, worker_id, storekeeper_id, site_id, work_area, expected_return_date, purpose, status)
-  VALUES (v_ref, (p_issue->>'worker_id')::uuid, v_user,
-    NULLIF(p_issue->>'site_id','')::uuid, NULLIF(p_issue->>'work_area',''),
-    NULLIF(p_issue->>'expected_return_date','')::date, NULLIF(p_issue->>'purpose',''), 'issued')
+  v_ref := COALESCE(
+    NULLIF(p_issue->>'reference',''),
+    'ISSUE-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10))
+  );
+
+  INSERT INTO public.issues(
+    reference, worker_id, storekeeper_id, site_id, work_area,
+    expected_return_date, purpose, status
+  )
+  VALUES (
+    v_ref,
+    (p_issue->>'worker_id')::uuid,
+    v_user,
+    NULLIF(p_issue->>'site_id','')::uuid,
+    NULLIF(p_issue->>'work_area',''),
+    NULLIF(p_issue->>'expected_return_date','')::date,
+    NULLIF(p_issue->>'purpose',''),
+    'issued'
+  )
   RETURNING * INTO v_issue;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items)
@@ -143,19 +168,33 @@ BEGIN
     IF COALESCE((v_item->>'quantity')::integer,0) <= 0 THEN
       RAISE EXCEPTION 'Tool quantities must be greater than zero';
     END IF;
+
     IF NOT EXISTS (
-      SELECT 1 FROM public.tools t
+      SELECT 1
+      FROM public.tools t
       WHERE t.id = (v_item->>'tool_id')::uuid
         AND t.available_quantity >= (v_item->>'quantity')::integer
-    ) THEN RAISE EXCEPTION 'Insufficient available stock for tool %', v_item->>'tool_id'; END IF;
+    ) THEN
+      RAISE EXCEPTION 'Insufficient available stock for tool %', v_item->>'tool_id';
+    END IF;
+
     INSERT INTO public.issue_items(issue_id, tool_id, quantity)
-    VALUES (v_issue.id, (v_item->>'tool_id')::uuid, (v_item->>'quantity')::integer);
+    VALUES (
+      v_issue.id,
+      (v_item->>'tool_id')::uuid,
+      (v_item->>'quantity')::integer
+    );
   END LOOP;
+
   RETURN to_jsonb(v_issue);
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.record_tool_return(p_issue_id uuid, p_items jsonb, p_notes text DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.record_tool_return(
+  p_issue_id uuid,
+  p_items jsonb,
+  p_notes text DEFAULT NULL
+)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -169,50 +208,98 @@ DECLARE
   v_total integer := 0;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+
   IF NOT EXISTS (
-    SELECT 1 FROM public.user_roles ur JOIN public.roles r ON r.id = ur.role_id
-    WHERE ur.user_id = v_user AND ur.status = 'active' AND r.name = 'storekeeper'
-  ) THEN RAISE EXCEPTION 'Only an active storekeeper can record returns'; END IF;
-  SELECT * INTO v_issue FROM public.issues WHERE id = p_issue_id FOR UPDATE;
+    SELECT 1
+    FROM public.user_roles ur
+    JOIN public.roles r ON r.id = ur.role_id
+    WHERE ur.user_id = v_user
+      AND ur.status = 'active'
+      AND r.name = 'storekeeper'
+  ) THEN
+    RAISE EXCEPTION 'Only an active storekeeper can record returns';
+  END IF;
+
+  SELECT * INTO v_issue
+  FROM public.issues
+  WHERE id = p_issue_id
+  FOR UPDATE;
+
   IF NOT FOUND THEN RAISE EXCEPTION 'Issue record not found'; END IF;
+
   IF v_issue.status NOT IN ('issued','partially_returned') THEN
     RAISE EXCEPTION 'This issue has no outstanding tools';
   END IF;
+
   IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'Select at least one item to return';
   END IF;
 
-  INSERT INTO public.returns(reference, issue_id, worker_id, storekeeper_id, notes, inspected_by)
-  VALUES ('RETURN-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)),
-    v_issue.id, v_issue.worker_id, v_user, p_notes, v_user)
+  INSERT INTO public.returns(
+    reference, issue_id, worker_id, storekeeper_id, notes, inspected_by
+  )
+  VALUES (
+    'RETURN-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)),
+    v_issue.id,
+    v_issue.worker_id,
+    v_user,
+    p_notes,
+    v_user
+  )
   RETURNING * INTO v_return;
 
   FOR v_item IN
-    SELECT * FROM jsonb_to_recordset(p_items) AS x(
-      issue_item_id uuid, quantity_returned integer, condition text, inspection_notes text
+    SELECT *
+    FROM jsonb_to_recordset(p_items) AS x(
+      issue_item_id uuid,
+      quantity_returned integer,
+      condition text,
+      inspection_notes text
     )
   LOOP
     SELECT ii.quantity - COALESCE((
       SELECT SUM(ri.quantity_returned)
-      FROM public.return_items ri WHERE ri.issue_item_id = ii.id
+      FROM public.return_items ri
+      WHERE ri.issue_item_id = ii.id
     ), 0)
     INTO v_remaining
     FROM public.issue_items ii
-    WHERE ii.id = v_item.issue_item_id AND ii.issue_id = v_issue.id
+    WHERE ii.id = v_item.issue_item_id
+      AND ii.issue_id = v_issue.id
     FOR UPDATE OF ii;
-    IF v_remaining IS NULL THEN RAISE EXCEPTION 'Return item does not belong to this issue'; END IF;
-    IF v_item.quantity_returned IS NULL OR v_item.quantity_returned <= 0 OR v_item.quantity_returned > v_remaining THEN
+
+    IF v_remaining IS NULL THEN
+      RAISE EXCEPTION 'Return item does not belong to this issue';
+    END IF;
+
+    IF v_item.quantity_returned IS NULL
+       OR v_item.quantity_returned <= 0
+       OR v_item.quantity_returned > v_remaining THEN
       RAISE EXCEPTION 'Return quantity exceeds outstanding quantity';
     END IF;
+
     IF v_item.condition NOT IN ('good','damaged','needs_repair','incomplete') THEN
       RAISE EXCEPTION 'Invalid returned tool condition';
     END IF;
-    INSERT INTO public.return_items(return_id, issue_item_id, tool_id, quantity_returned, condition, inspection_notes)
-    SELECT v_return.id, ii.id, ii.tool_id, v_item.quantity_returned, v_item.condition, v_item.inspection_notes
-    FROM public.issue_items ii WHERE ii.id = v_item.issue_item_id;
+
+    INSERT INTO public.return_items(
+      return_id, issue_item_id, tool_id, quantity_returned, condition, inspection_notes
+    )
+    SELECT
+      v_return.id,
+      ii.id,
+      ii.tool_id,
+      v_item.quantity_returned,
+      v_item.condition,
+      v_item.inspection_notes
+    FROM public.issue_items ii
+    WHERE ii.id = v_item.issue_item_id;
+
     v_total := v_total + v_item.quantity_returned;
   END LOOP;
+
   IF v_total = 0 THEN RAISE EXCEPTION 'No return quantities recorded'; END IF;
+
   RETURN to_jsonb(v_return);
 END;
 $$;
@@ -227,7 +314,14 @@ SET search_path = public, auth
 AS $$
 BEGIN
   INSERT INTO public.activity_logs (action, user_id, target_table, target_id, details)
-  VALUES (TG_ARGV[0]::public.activity_action, auth.uid(), TG_TABLE_NAME, NEW.id, to_jsonb(NEW));
+  VALUES (
+    TG_ARGV[0]::public.activity_action,
+    auth.uid(),
+    TG_TABLE_NAME,
+    NEW.id,
+    to_jsonb(NEW)
+  );
+
   RETURN NEW;
 END;
 $$;

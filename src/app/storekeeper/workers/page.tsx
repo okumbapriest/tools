@@ -1,17 +1,30 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import { searchWorkers, getAllWorkers, createWorker, updateWorker } from '@/lib/queries'
-import type { Worker } from '@/types/database'
+import { searchWorkers, getAllWorkers, getSites, createWorker, updateWorker } from '@/lib/queries'
+import type { Site, Worker } from '@/types/database'
+
+type WorkerForm = {
+  full_name: string
+  worker_id: string
+  phone_number: string
+  trade: string
+  assigned_site_id: string
+  supervisor: string
+  status: 'active' | 'inactive'
+  notes: string
+}
 
 export default function WorkersPage() {
   const [workers, setWorkers] = useState<Worker[]>([])
+  const [sites, setSites] = useState<Site[]>([])
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [form, setForm] = useState({
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [form, setForm] = useState<WorkerForm>({
     full_name: '',
     worker_id: '',
     phone_number: '',
@@ -26,15 +39,20 @@ export default function WorkersPage() {
     loadWorkers()
   }, [search])
 
+  useEffect(() => {
+    getSites().then(setSites).catch(e => setError(e instanceof Error ? e.message : 'Unable to load sites'))
+  }, [])
+
   async function loadWorkers() {
     setLoading(true)
+    setError('')
     try {
       const result = search.trim()
         ? await searchWorkers(search)
         : await getAllWorkers()
       setWorkers(result)
     } catch (e) {
-      console.error('Failed to load workers', e)
+      setError(e instanceof Error ? e.message : 'Unable to load workers')
     } finally {
       setLoading(false)
     }
@@ -42,6 +60,8 @@ export default function WorkersPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setSaving(true)
+    setError('')
     try {
       if (editingId) {
         const updated = await updateWorker(editingId, form)
@@ -51,8 +71,11 @@ export default function WorkersPage() {
         setWorkers(prev => [...prev, newWorker])
       }
       resetForm()
+      await loadWorkers()
     } catch (e) {
-      alert('Failed to save worker: ' + e)
+      setError(e instanceof Error ? e.message : 'Unable to save worker')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -71,7 +94,7 @@ export default function WorkersPage() {
       trade: worker.trade ?? '',
       assigned_site_id: worker.assigned_site_id ?? '',
       supervisor: worker.supervisor ?? '',
-      status: worker.status as any,
+      status: worker.status,
       notes: worker.notes ?? '',
     })
     setShowForm(true)
@@ -84,6 +107,7 @@ export default function WorkersPage() {
           <h1 className="text-xl font-bold text-brand-charcoal">Workers</h1>
           <p className="text-sm text-brand-muted mt-0.5">Register and search workers</p>
         </div>
+        {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button onClick={() => { resetForm(); setShowForm(true) }} className="btn-primary">
           <span>+ Add Worker</span>
         </button>
@@ -130,7 +154,7 @@ export default function WorkersPage() {
               <label className="form-label">Assigned Site</label>
               <select className="form-input" value={form.assigned_site_id} onChange={e => setForm({ ...form, assigned_site_id: e.target.value })}>
                 <option value="">Select site...</option>
-                {/* Populated from sites API in production */}
+                {sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
               </select>
             </div>
             <div>
@@ -139,7 +163,7 @@ export default function WorkersPage() {
             </div>
             <div>
               <label className="form-label">Status</label>
-              <select className="form-input" value={form.status} onChange={e => setForm({ ...form, status: e.target.value as any })}>
+              <select className="form-input" value={form.status} onChange={e => setForm({ ...form, status: e.target.value as WorkerForm['status'] })}>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
@@ -150,7 +174,7 @@ export default function WorkersPage() {
             </div>
             <div className="md:col-span-2 flex gap-2 justify-end">
               <button type="button" onClick={resetForm} className="btn-secondary">Cancel</button>
-              <button type="submit" className="btn-primary">{editingId ? 'Save Changes' : 'Save Worker'}</button>
+              <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save Changes' : 'Save Worker'}</button>
             </div>
           </form>
         </div>
@@ -179,7 +203,7 @@ export default function WorkersPage() {
                 <td className="font-medium">{worker.full_name}</td>
                 <td><span className="badge badge-gray">{worker.worker_id}</span></td>
                 <td className="text-muted">{worker.trade || '—'}</td>
-                <td className="text-muted">{worker.assigned_site_id ? 'Site assigned' : '—'}</td>
+                <td className="text-muted">{sites.find(site => site.id === worker.assigned_site_id)?.name ?? '—'}</td>
                 <td><StatusBadge status={worker.status} /></td>
                 <td>
                   <button onClick={() => startEdit(worker)} className="text-brand-blue hover:underline text-xs">Edit</button>

@@ -1,160 +1,149 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { appointStorekeeper, getAppointedStorekeeper, getStorekeeperCandidates, removeStorekeeper } from '@/lib/queries'
 
-// In production, fetch from Supabase
-const CURRENT_STOREKEEPER = {
-  id: 'usr_abc123',
-  full_name: 'John Kamau',
-  email: 'john.kamau@toolroom.local',
-  phone: '+254 712 345 678',
-  appointed_at: '2025-04-12',
-  status: 'active',
+type StorekeeperAssignment = {
+  id: string
+  user_id: string
+  appointed_at: string
+  users: { id: string; full_name: string | null; email: string; phone_number: string | null } | null
 }
-
-// Other users in the system
-const CANDIDATE_USERS = [
-  { id: 'usr_xyz', full_name: 'Alice Muthoni', email: 'alice.m@toolroom.local', role: 'employee' },
-  { id: 'usr_def', full_name: 'Brian Kamau', email: 'brian.k@toolroom.local', role: 'employee' },
-  { id: 'usr_ghi', full_name: 'Carol Wanjiku', email: 'carol.w@toolroom.local', role: 'employee' },
-]
+type Candidate = { id: string; full_name: string | null; email: string }
 
 export default function StorekeeperControlPage() {
+  const [current, setCurrent] = useState<StorekeeperAssignment | null>(null)
+  const [candidates, setCandidates] = useState<Candidate[]>([])
   const [mode, setMode] = useState<'view' | 'appoint' | 'remove'>('view')
   const [selectedUser, setSelectedUser] = useState('')
   const [confirmText, setConfirmText] = useState('')
-  const [successMsg, setSuccessMsg] = useState('')
-  const [errorMsg, setErrorMsg] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [success, setSuccess] = useState('')
+  const [error, setError] = useState('')
 
-  function handleAppoint() {
-    if (!selectedUser) { setErrorMsg('Please select a user'); return }
-    if (selectedUser === CURRENT_STOREKEEPER.id) { setErrorMsg('This user is already the storekeeper'); return }
-    setSuccessMsg(`Successfully appointed ${CANDIDATE_USERS.find(u => u.id === selectedUser)?.full_name} as storekeeper.`)
-    setMode('view')
-    setSelectedUser('')
-    setErrorMsg('')
+  async function loadData() {
+    setLoading(true)
+    setError('')
+    try {
+      const [assignment, availableUsers] = await Promise.all([getAppointedStorekeeper(), getStorekeeperCandidates()])
+      setCurrent(assignment as StorekeeperAssignment | null)
+      setCandidates(availableUsers as Candidate[])
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to load storekeeper access')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  function handleRemove() {
-    if (confirmText !== CURRENT_STOREKEEPER.full_name) { setErrorMsg('Type the name to confirm removal'); return }
-    setSuccessMsg(`${CURRENT_STOREKEEPER.full_name} has been removed as storekeeper. Historical records preserved.`)
-    setMode('view')
-    setConfirmText('')
-    setErrorMsg('')
+  useEffect(() => { void loadData() }, [])
+
+  async function handleAppoint() {
+    if (!selectedUser) {
+      setError('Select a user before confirming the appointment.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setSuccess('')
+    try {
+      await appointStorekeeper(selectedUser)
+      const name = candidates.find(user => user.id === selectedUser)?.full_name ?? 'The selected user'
+      setSuccess(`${name} is now the active storekeeper.`)
+      setMode('view')
+      setSelectedUser('')
+      await loadData()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to appoint storekeeper')
+    } finally {
+      setSaving(false)
+    }
   }
+
+  async function handleRemove() {
+    const name = current?.users?.full_name ?? ''
+    if (!current || confirmText.trim() !== name) {
+      setError('Type the current storekeeper’s full name to confirm removal.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setSuccess('')
+    try {
+      await removeStorekeeper(current.user_id)
+      setSuccess(`${name} no longer has storekeeper access. Historical records are preserved.`)
+      setMode('view')
+      setConfirmText('')
+      await loadData()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to remove storekeeper access')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const currentName = current?.users?.full_name ?? current?.users?.email ?? ''
+  const selected = candidates.find(user => user.id === selectedUser)
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-xl font-bold text-charcoal">Storekeeper Control</h1>
-        <p className="text-sm text-muted mt-0.5">Appoint and manage access to the physical store</p>
-      </div>
+      <div><h1 className="text-xl font-bold text-charcoal">Storekeeper Control</h1><p className="text-sm text-muted mt-0.5">Appoint and manage access to the physical store</p></div>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {success && <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{success}</p>}
 
-      {/* Current Storekeeper Card */}
       <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
         <h2 className="font-semibold text-charcoal mb-4">Current Storekeeper</h2>
-        {CURRENT_STOREKEEPER.status === 'active' ? (
+        {loading ? <p className="py-4 text-sm text-muted">Loading current access…</p> : current ? (
           <div className="flex items-center gap-4 mb-5">
-            <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold text-2xl">
-              {CURRENT_STOREKEEPER.full_name.charAt(0)}
-            </div>
-            <div>
-              <div className="font-bold text-lg text-charcoal">{CURRENT_STOREKEEPER.full_name}</div>
-              <div className="text-sm text-muted">{CURRENT_STOREKEEPER.email}</div>
-              <div className="text-xs text-slate-400 mt-1">
-                Active since {new Date(CURRENT_STOREKEEPER.appointed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
-              </div>
+            <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold text-2xl">{currentName.charAt(0).toUpperCase()}</div>
+            <div><div className="font-bold text-lg text-charcoal">{currentName}</div><div className="text-sm text-muted">{current.users?.email}</div>
+              <div className="text-xs text-slate-400 mt-1">Active since {new Date(current.appointed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
             </div>
           </div>
-        ) : (
-          <div className="text-muted py-4">No active storekeeper appointed</div>
-        )}
+        ) : <p className="text-muted py-4">No active storekeeper is appointed.</p>}
 
-        {CURRENT_STOREKEEPER.status === 'active' && (
-          <div className="flex gap-3">
-            <button onClick={() => setMode('appoint')} className="btn-primary">Change Storekeeper</button>
-            <button onClick={() => setMode('remove')} className="btn-danger">Remove Storekeeper</button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => { setError(''); setMode('appoint') }} className="btn-primary" disabled={loading}>
+            {current ? 'Change Storekeeper' : 'Appoint Storekeeper'}
+          </button>
+          {current && <button type="button" onClick={() => { setError(''); setMode('remove') }} className="btn-danger" disabled={loading}>Remove Storekeeper</button>}
+        </div>
       </div>
 
-      {/* Appoint Form */}
-      {mode === 'appoint' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-          <h2 className="font-semibold text-charcoal mb-4">Appoint New Storekeeper</h2>
-          <div className="space-y-4">
-            <div>
-              <label className="form-label">Select User *</label>
-              <select value={selectedUser} onChange={e => setSelectedUser(e.target.value)} className="form-input">
-                <option value="">Choose a user…</option>
-                {CANDIDATE_USERS.map(u => (
-                  <option key={u.id} value={u.id}>
-                    {u.full_name} ({u.email})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedUser && (() => {
-              const user = CANDIDATE_USERS.find(u => u.id === selectedUser)
-              return user ? (
-                <div className="bg-slate-50 rounded-lg p-4 space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-muted">Full Name</span><span className="font-medium">{user.full_name}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">Email</span><span>{user.email}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">Current Role</span><span className="badge badge-gray">{user.role}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">New Role</span><span className="badge badge-blue">Storekeeper</span></div>
-                  <div className="flex justify-between"><span className="text-muted">Appointment Date</span><span>{new Date().toLocaleDateString('en-GB')}</span></div>
-                </div>
-              ) : null
-            })()}
-
-            <div className="flex gap-2 justify-end pt-2">
-              <button onClick={() => setMode('view')} className="btn-secondary">Cancel</button>
-              <button onClick={handleAppoint} className="btn-primary">Confirm Appointment</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Remove Confirmation */}
-      {mode === 'remove' && (
-        <div className="bg-white rounded-xl border border-red-200 p-6 shadow-sm">
-          <h2 className="font-semibold text-red-700 mb-2">⚠ Remove Storekeeper Access</h2>
-          <p className="text-sm text-red-600/80 mb-4">
-            This will remove {CURRENT_STOREKEEPER.full_name}'s ability to operate the store portal.
-            All historical transactions and tool movements will be preserved.
-          </p>
-          <div className="mb-4">
-            <label className="form-label">Type "{CURRENT_STOREKEEPER.full_name}" to confirm</label>
-            <input
-              type="text"
-              value={confirmText}
-              onChange={e => setConfirmText(e.target.value)}
-              className="form-input"
-              placeholder="Enter full name…"
-            />
-          </div>
-          {errorMsg && <p className="text-sm text-red-600 mb-3">{errorMsg}</p>}
+      {mode === 'appoint' && <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h2 className="font-semibold text-charcoal mb-4">Appoint New Storekeeper</h2>
+        {candidates.length ? <div className="space-y-4">
+          <div><label className="form-label">Select an existing user *</label><select value={selectedUser} onChange={event => setSelectedUser(event.target.value)} className="form-input">
+            <option value="">Choose a user…</option>{candidates.map(user => <option key={user.id} value={user.id}>{user.full_name || user.email} ({user.email})</option>)}
+          </select></div>
+          {selected && <div className="bg-slate-50 rounded-lg p-4 text-sm space-y-2">
+            <div className="flex justify-between"><span className="text-muted">Full Name</span><span className="font-medium">{selected.full_name || 'Not provided'}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Email</span><span>{selected.email}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Role</span><span className="badge badge-blue">Storekeeper</span></div>
+          </div>}
           <div className="flex gap-2 justify-end">
-            <button onClick={() => setMode('view')} className="btn-secondary">Cancel</button>
-            <button onClick={handleRemove} className="btn-danger">Remove Access</button>
+            <button type="button" onClick={() => setMode('view')} className="btn-secondary" disabled={saving}>Cancel</button>
+            <button type="button" onClick={() => void handleAppoint()} className="btn-primary" disabled={saving || !selectedUser}>{saving ? 'Saving…' : 'Confirm Appointment'}</button>
           </div>
-        </div>
-      )}
+        </div> : <div>
+          <p className="text-sm text-muted">No other user accounts are available to appoint. Create an account first, then return here.</p>
+          <button type="button" onClick={() => setMode('view')} className="btn-secondary mt-4">Close</button>
+        </div>}
+      </div>}
 
-      {/* Success message */}
-      {successMsg && (
-        <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-start gap-3">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <p className="text-sm text-green-700">{successMsg}</p>
+      {mode === 'remove' && current && <div className="bg-white rounded-xl border border-red-200 p-6 shadow-sm">
+        <h2 className="font-semibold text-red-700 mb-2">Remove Storekeeper Access</h2>
+        <p className="text-sm text-red-600/80 mb-4">This removes {currentName}’s access to the store portal. Historical transactions remain preserved.</p>
+        <label className="form-label">Type “{currentName}” to confirm</label>
+        <input type="text" value={confirmText} onChange={event => setConfirmText(event.target.value)} className="form-input mb-4" placeholder="Enter full name…" />
+        <div className="flex gap-2 justify-end">
+          <button type="button" onClick={() => setMode('view')} className="btn-secondary" disabled={saving}>Cancel</button>
+          <button type="button" onClick={() => void handleRemove()} className="btn-danger" disabled={saving || confirmText.trim() !== currentName}>{saving ? 'Removing…' : 'Remove Access'}</button>
         </div>
-      )}
+      </div>}
 
-      {/* Activity notes */}
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-700">
-        <strong>Note:</strong> Removing a storekeeper only revokes portal access. All historical issues, returns, transfers, and damage records remain intact and attributable.
+        <strong>Note:</strong> Only an existing account can be appointed here. Account creation is handled separately; role changes are recorded with the administrator and preserved in the audit history.
       </div>
     </div>
   )

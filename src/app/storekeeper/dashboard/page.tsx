@@ -17,7 +17,7 @@ export default async function StorekeeperDashboardPage({searchParams}:{searchPar
 
   return (
     <div className="portal-storekeeper-dashboard">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div><h1 className="text-2xl font-bold text-brand-charcoal">Welcome, {displayName}</h1><p className="text-sm text-brand-muted mt-1">Manage the store. Keep track of every tool.</p></div>
         <p className="hidden sm:block text-right text-sm font-semibold leading-tight text-brand-blue">Every Tool<br/>Accounted For.</p>
       </div>
@@ -30,13 +30,13 @@ export default async function StorekeeperDashboardPage({searchParams}:{searchPar
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Link href="/storekeeper/issue-tools" className="dashboard-action bg-brand-blue text-white hover:bg-blue-700"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v18m9-9H3"/></svg>Issue Tools</Link>
+        <Link href="/storekeeper/issue-tools" className="dashboard-action bg-brand-blue text-white hover:bg-blue-700"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>Issue Tools</Link>
         <Link href="/storekeeper/returns" className="dashboard-action border border-brand-blue bg-white text-brand-blue hover:bg-blue-50"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v4"/></svg>Record Return</Link>
       </div>
 
       <div className="portal-storekeeper-middle">
         <section className="portal-panel">
-          <div className="flex items-center justify-between gap-3 mb-3"><h2 className="portal-panel-title">⌕ &nbsp;Search Workers</h2><span className="text-xs text-slate-500">{workers?.length??0} found</span></div>
+          <div className="flex items-center justify-between gap-3 mb-3"><h2 className="portal-panel-title flex items-center gap-2"><svg className="h-4 w-4 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search Workers</h2><span className="text-xs text-slate-500">{workers?.length??0} found</span></div>
           <form method="get" className="flex gap-2 mb-3"><input className="worker-search-input flex-1" name="q" defaultValue={query} placeholder="Enter name or ID..." aria-label="Search workers by name or ID"/><button className="btn-primary" type="submit">Search</button></form>
           <div className="divide-y divide-slate-100">
             {(workers??[]).slice(0,3).map((worker:any)=><div key={worker.id} className="flex items-center justify-between gap-2 py-2 text-sm"><div className="min-w-0"><p className="font-semibold text-slate-800 truncate">{worker.full_name}</p><p className="text-xs text-slate-500">{worker.worker_id} · {worker.trade||'Worker'}</p></div><span className={worker.status==='active'?'badge badge-green':'badge badge-gray'}>{worker.status}</span></div>)}

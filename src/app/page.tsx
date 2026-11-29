@@ -1,5 +1,6 @@
 
 import { redirect } from 'next/navigation'
+import Image from 'next/image'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import LoginForm from '@/components/LoginForm'
 
@@ -37,18 +38,7 @@ export default async function Home() {
       <div className="login-container">
         <header className="login-brand">
           <div className="login-logo">
-            <svg
-              viewBox="0 0 48 48"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              aria-hidden="true"
-            >
-              <path d="M24 4 43 15v18L24 44 5 33V15L24 4Z" />
-              <path d="m5 15 19 11 19-11" />
-              <path d="M24 26v18" />
-              <path d="m14 9 19 11v11" />
-            </svg>
+            <Image src="/building-safety-logo.png" alt="" width={224} height={212} priority />
           </div>
 
           <h1>TOOLROOM</h1>

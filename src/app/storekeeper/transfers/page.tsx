@@ -1,198 +1,185 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { acknowledgeToolTransfer, createToolTransfer, getAllWorkers, getPendingTransfers, getTransferCandidates } from '@/lib/queries'
+import type { Worker } from '@/types/database'
 
-type TransferStep = 1 | 2 | 3
-const WORKERS = [
-  { id: 'WR-002', name: 'Peter Mwangi', site: 'Site A' },
-  { id: 'WR-003', name: 'David Ochieng', site: 'Site B' },
-  { id: 'WR-004', name: 'James Otieno', site: 'Site A' },
-  { id: 'WR-001', name: 'John Kamau', site: 'Head Office' },
-]
-const TOOLS = [
-  { id: '1', name: 'Hammer', available_for_transfer: 5 },
-  { id: '2', name: 'Drill', available_for_transfer: 2 },
-  { id: '3', name: 'Spade', available_for_transfer: 8 },
-  { id: '4', name: 'Extension cable 50m', available_for_transfer: 3 },
-]
+type TransferItem = { id: string; remaining: number; tools: { tool_name: string; asset_code: string | null } | null }
+type TransferIssue = {
+  id: string
+  reference: string
+  worker_id: string
+  workers: { full_name: string; worker_id: string } | null
+  issue_items: TransferItem[]
+}
+
+function firstRelation<T>(value: T | T[] | null | undefined): T | null {
+  return Array.isArray(value) ? value[0] ?? null : value ?? null
+}
+type PendingTransfer = {
+  id: string
+  reference: string
+  from_worker_id: string
+  to_worker_id: string
+  transfer_reason: string | null
+  created_at: string
+  workers_from: { full_name: string; worker_id: string } | { full_name: string; worker_id: string }[] | null
+  workers_to: { full_name: string; worker_id: string } | { full_name: string; worker_id: string }[] | null
+  issue_items: { issue_id: string; tools: { tool_name: string; asset_code: string | null } | { tool_name: string; asset_code: string | null }[] | null } | { issue_id: string; tools: { tool_name: string; asset_code: string | null } | { tool_name: string; asset_code: string | null }[] | null }[] | null
+}
 
 export default function TransfersPage() {
-  const [step, setStep] = useState<TransferStep>(1)
-  const [fromWorker, setFromWorker] = useState('')
+  const [issues, setIssues] = useState<TransferIssue[]>([])
+  const [workers, setWorkers] = useState<Worker[]>([])
+  const [pendingTransfers, setPendingTransfers] = useState<PendingTransfer[]>([])
+  const [selectedIssue, setSelectedIssue] = useState('')
   const [toWorker, setToWorker] = useState('')
-  const [selectedTool, setSelectedTool] = useState('')
-  const [quantity, setQuantity] = useState(1)
-  const [site, setSite] = useState('')
   const [reason, setReason] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
-  const [acknowledged, setAcknowledged] = useState(false)
+  const [witnessed, setWitnessed] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
-  const reset = () => { setStep(1); setFromWorker(''); setToWorker(''); setSelectedTool(''); setQuantity(1); setSite(''); setReason(''); setConfirmed(false); setAcknowledged(false) }
-
-  async function handleConfirm() {
-    // In production: API call to create transfer record
-    await new Promise(r => setTimeout(r, 600))
-    setConfirmed(true)
-    if (step < 3) setStep(3)
+  async function loadData() {
+    setLoading(true)
+    setError('')
+    try {
+      const [issueRows, workerRows, transferRows] = await Promise.all([
+        getTransferCandidates(), getAllWorkers(), getPendingTransfers(),
+      ])
+      setIssues((issueRows as any[]).map(row => ({
+        ...row,
+        workers: firstRelation(row.workers),
+        issue_items: (row.issue_items ?? []).map((item: any) => ({ ...item, tools: firstRelation(item.tools) })),
+      })))
+      setWorkers(workerRows.filter(worker => worker.status === 'active'))
+      setPendingTransfers((transferRows as any[]).map(row => ({
+        ...row,
+        workers_from: firstRelation(row.workers_from),
+        workers_to: firstRelation(row.workers_to),
+        issue_items: firstRelation(row.issue_items),
+      })))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to load transfer records')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  async function handleAcknowledge() {
-    await new Promise(r => setTimeout(r, 400))
-    setAcknowledged(true)
+  useEffect(() => { void loadData() }, [])
+
+  const issue = issues.find(item => item.id === selectedIssue)
+  const recipientOptions = useMemo(
+    () => workers.filter(worker => worker.id !== issue?.worker_id),
+    [workers, issue],
+  )
+  const pendingGroups = useMemo(() => {
+    const groups = new Map<string, PendingTransfer[]>()
+    for (const transfer of pendingTransfers) {
+      const issueId = firstRelation(transfer.issue_items)?.issue_id
+      if (!issueId) continue
+      groups.set(issueId, [...(groups.get(issueId) ?? []), transfer])
+    }
+    return [...groups.entries()].map(([issueId, rows]) => ({ issueId, rows }))
+  }, [pendingTransfers])
+
+  async function submitTransfer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selectedIssue || !toWorker || !issue) {
+      setError('Choose an issue and a different active worker.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setSuccess('')
+    try {
+      const result = await createToolTransfer(selectedIssue, toWorker, reason.trim())
+      setSuccess(`Transfer ${Array.isArray(result) ? result.map((row: { reference: string }) => row.reference).join(', ') : ''} recorded. It remains pending until recipient acknowledgement is witnessed.`)
+      setSelectedIssue('')
+      setToWorker('')
+      setReason('')
+      await loadData()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to record transfer')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const currentTool = TOOLS.find(t => t.id === selectedTool)
+  async function recordAcknowledgement(transfer: PendingTransfer) {
+    if (!witnessed) {
+      setError('Confirm that you witnessed the new holder acknowledge receipt.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setSuccess('')
+    try {
+      await acknowledgeToolTransfer(transfer.id)
+      setSuccess(`Recipient acknowledgement recorded for transfer ${transfer.reference}. Custody is now assigned to the new holder.`)
+      setWitnessed(false)
+      await loadData()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to record acknowledgement')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-charcoal">Transfers</h1>
-          <p className="text-sm text-muted mt-0.5">Formally record tool handovers between workers</p>
-        </div>
-        {confirmed && (
-          <button onClick={reset} className="btn-secondary text-xs">New Transfer</button>
-        )}
-      </div>
+    <div className="space-y-6 max-w-3xl">
+      <header><h1 className="text-xl font-bold text-charcoal">Transfers</h1><p className="text-sm text-muted mt-0.5">Formally record tool handovers between workers</p></header>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {success && <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{success}</p>}
 
-      {confirmed && !acknowledged ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm text-center">
-          <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-            </svg>
-          </div>
-          <h2 className="font-semibold text-charcoal text-lg">Transfer Ready</h2>
-          <p className="text-muted mt-1 text-sm">
-            <span className="font-medium text-charcoal">{WORKERS.find(w => w.id === fromWorker)?.name}</span> is transferring{' '}
-            <span className="font-medium">{quantity}× {currentTool?.name}</span> to{' '}
-            <span className="font-medium">{WORKERS.find(w => w.id === toWorker)?.name}</span>.
-          </p>
-          {reason && <p className="text-sm text-slate-500 mt-2 italic">"{reason}"</p>}
-          <p className="text-sm text-muted mt-3">The recipient must acknowledge receipt before the transfer is complete.</p>
-          <button onClick={handleAcknowledge} className="btn-primary mt-5">Recipient Acknowledges</button>
-        </div>
-      ) : acknowledged ? (
-        <div className="max-w-md mx-auto text-center py-10">
-          <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h2 className="text-xl font-bold text-charcoal">Transfer Complete</h2>
-          <p className="text-muted mt-2">
-            {currentTool?.name} ×{quantity} moved from {WORKERS.find(w => w.id === fromWorker)?.name} to {WORKERS.find(w => w.id === toWorker)?.name}.
-            Both custody records preserved in history.
-          </p>
-          <button onClick={reset} className="btn-primary mt-5">Another Transfer</button>
-        </div>
-      ) : (
-        <>
-          {/* Stepper */}
-          <div className="flex items-center gap-2">
-            {[1, 2, 3].map(s => (
-              <div key={s} className="flex items-center gap-2 flex-1">
-                <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold ${step >= s ? 'bg-brand-blue text-white' : 'bg-slate-200 text-slate-500'}`}>{s}</div>
-                {s < 3 && <div className={`flex-1 h-0.5 ${step > s ? 'bg-brand-blue' : 'bg-slate-200'}`} />}
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between text-xs text-muted px-1"><span>holders</span><span>details</span><span>confirm</span></div>
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h2 className="font-semibold text-charcoal mb-4">Start a Transfer</h2>
+        <form onSubmit={submitTransfer} className="space-y-4">
+          <div><label className="form-label">Issue / Current Holder *</label><select required value={selectedIssue} onChange={event => { setSelectedIssue(event.target.value); setToWorker('') }} className="form-input">
+            <option value="">Select an outstanding issue…</option>
+            {issues.map(item => <option key={item.id} value={item.id}>{item.workers?.full_name ?? 'Worker'} ({item.workers?.worker_id}) · {item.reference}</option>)}
+          </select></div>
+          {issue && <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-sm font-medium mb-2">All outstanding items on this issue will move together:</p>
+            <ul className="space-y-1 text-sm">{issue.issue_items.map(item => <li key={item.id}>{item.remaining} × {item.tools?.tool_name ?? 'Tool'} {item.tools?.asset_code ? `(${item.tools.asset_code})` : ''}</li>)}</ul>
+          </div>}
+          <div><label className="form-label">New Holder *</label><select required value={toWorker} onChange={event => setToWorker(event.target.value)} className="form-input" disabled={!issue}>
+            <option value="">Select an active worker…</option>
+            {recipientOptions.map(worker => <option key={worker.id} value={worker.id}>{worker.full_name} ({worker.worker_id})</option>)}
+          </select></div>
+          <div><label className="form-label">Reason</label><textarea value={reason} onChange={event => setReason(event.target.value)} placeholder="Optional reason for this transfer" className="form-input" rows={2} /></div>
+          <button type="submit" className="btn-primary" disabled={saving || loading || !issue || !toWorker}>{saving ? 'Recording…' : 'Confirm Transfer'}</button>
+        </form>
+      </section>
 
-          {/* Step 1: Select Holders */}
-          {step === 1 && (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <h2 className="font-semibold text-charcoal">Select Holders</h2>
-              <div>
-                <label className="form-label">Current Holder *</label>
-                <select value={fromWorker} onChange={e => setFromWorker(e.target.value)} className="form-input">
-                  <option value="">Select worker…</option>
-                  {WORKERS.map(w => <option key={w.id} value={w.id}>{w.name} ({w.id}) — {w.site}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="form-label">New Holder *</label>
-                <select value={toWorker} onChange={e => setToWorker(e.target.value)} className="form-input" disabled={!fromWorker}>
-                  <option value="">Select worker…</option>
-                  {WORKERS.filter(w => w.id !== fromWorker).map(w => <option key={w.id} value={w.id}>{w.name} ({w.id}) — {w.site}</option>)}
-                </select>
-              </div>
-              {fromWorker && toWorker && fromWorker === toWorker && (
-                <p className="text-sm text-red-600">Current and new holder must be different.</p>
-              )}
-              <button
-                onClick={() => { if (fromWorker && toWorker && fromWorker !== toWorker) setStep(2) }}
-                disabled={!fromWorker || !toWorker || fromWorker === toWorker}
-                className="btn-primary w-full"
-              >
-                Continue →
-              </button>
-            </div>
-          )}
-
-          {/* Step 2: Tool & Details */}
-          {step === 2 && (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <h2 className="font-semibold text-charcoal">Tool & Details</h2>
-              <div>
-                <label className="form-label">Tool *</label>
-                <select value={selectedTool} onChange={e => setSelectedTool(e.target.value)} className="form-input">
-                  <option value="">Select a tool…</option>
-                  {TOOLS.map(t => <option key={t.id} value={t.id}>{t.name} (available: {t.available_for_transfer})</option>)}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-charcoal">Awaiting Recipient Acknowledgement</h2><button type="button" className="btn-secondary text-sm" onClick={() => void loadData()} disabled={loading}>Refresh</button></div>
+        {loading ? <p className="py-6 text-center text-sm text-muted">Loading transfers…</p> : pendingGroups.length === 0 ?
+          <p className="py-6 text-center text-sm text-muted">No transfers are awaiting acknowledgement.</p> :
+          <div className="space-y-4">{pendingGroups.map(group => {
+            const first = group.rows[0]
+            return <div key={group.issueId} className="rounded-lg border border-slate-200 p-4">
+              <div className="flex flex-wrap justify-between gap-3">
                 <div>
-                  <label className="form-label">Quantity *</label>
-                  <input type="number" min={1} max={currentTool?.available_for_transfer ?? 99} value={quantity} onChange={e => setQuantity(parseInt(e.target.value) || 1)} className="form-input" />
-                </div>
-                <div>
-                  <label className="form-label">Site</label>
-                  <input value={site} onChange={e => setSite(e.target.value)} placeholder="Transfer site…" className="form-input" />
+                  <p className="font-semibold">{firstRelation(first.workers_from)?.full_name ?? 'Current holder'} → {firstRelation(first.workers_to)?.full_name ?? 'New holder'}</p>
+                  <p className="text-xs text-muted">{first.reference} · Initiated {new Date(first.created_at).toLocaleDateString('en-GB')}</p>
+                  {first.transfer_reason && <p className="text-sm text-slate-600 mt-1">{first.transfer_reason}</p>}
+                  <ul className="mt-2 text-sm">{group.rows.map(row => {
+                    const item = firstRelation(row.issue_items)
+                    const tool = firstRelation(item?.tools)
+                    return <li key={row.id}>{tool?.tool_name ?? 'Tool'} {tool?.asset_code ? `(${tool.asset_code})` : ''}</li>
+                  })}</ul>
                 </div>
               </div>
-              <div>
-                <label className="form-label">Transfer Reason</label>
-                <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="Why is this transfer happening?" className="form-input" rows={2} />
-              </div>
-              <div className="flex justify-between">
-                <button onClick={() => setStep(1)} className="btn-secondary">← Back</button>
-                <button
-                  onClick={() => { if (selectedTool && quantity > 0) setStep(3) }}
-                  disabled={!selectedTool || quantity < 1}
-                  className="btn-primary"
-                >
-                  Continue →
-                </button>
-              </div>
+              <label className="flex items-start gap-2 mt-4 text-sm text-slate-600">
+                <input type="checkbox" checked={witnessed} onChange={event => setWitnessed(event.target.checked)} className="mt-1" />
+                I witnessed the new holder acknowledge receipt in person.
+              </label>
+              <button type="button" onClick={() => void recordAcknowledgement(first)} disabled={saving || !witnessed} className="btn-primary mt-3">{saving ? 'Saving…' : 'Record Acknowledgement'}</button>
             </div>
-          )}
-
-          {/* Step 3: Confirm */}
-          {step === 3 && (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <h2 className="font-semibold text-charcoal">Confirm Transfer</h2>
-              <div className="bg-slate-50 rounded-lg p-4 space-y-2 text-sm">
-                <div className="flex justify-between"><span className="text-muted">From</span><span className="font-medium">{WORKERS.find(w => w.id === fromWorker)?.name}</span></div>
-                <div className="flex justify-between"><span className="text-muted">To</span><span className="font-medium">{WORKERS.find(w => w.id === toWorker)?.name}</span></div>
-                <div className="flex justify-between"><span className="text-muted">Tool</span><span className="font-medium">{currentTool?.name}</span></div>
-                <div className="flex justify-between"><span className="text-muted">Quantity</span><span className="font-medium">{quantity}</span></div>
-                {reason && <div className="pt-2 border-t border-slate-200"><span className="text-muted block">Reason</span><span className="italic mt-1">{reason}</span></div>}
-              </div>
-              <div className="flex items-start gap-2">
-                <input type="checkbox" id="transfer-confirm" className="mt-1" />
-                <label htmlFor="transfer-confirm" className="text-sm text-slate-600">
-                  I confirm this transfer. The tool moves out of <strong>{WORKERS.find(w => w.id === fromWorker)?.name}</strong>'s custody and into <strong>{WORKERS.find(w => w.id === toWorker)?.name}</strong>'s.
-                </label>
-              </div>
-              <div className="flex justify-between">
-                <button onClick={() => setStep(2)} className="btn-secondary">← Back</button>
-                <button onClick={handleConfirm} className="btn-primary py-2.5 px-8">Confirm Transfer</button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+          })}</div>}
+      </section>
     </div>
   )
 }

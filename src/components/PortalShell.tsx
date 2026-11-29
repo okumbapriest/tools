@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -29,12 +30,7 @@ export default function PortalShell({
       <aside className="portal-sidebar">
         <div className="portal-brand">
           <div className="portal-logo" aria-hidden="true">
-            <svg viewBox="0 0 64 64" fill="none">
-              <path d="M13 28h38l-4-8H17l-4 8Z" fill="currentColor"/>
-              <path d="M20 18c1-8 7-13 12-13s11 5 12 13M27 7v13m10-13v13" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
-              <path d="M24 28v8m16-8v8M8 39h48M13 39v10h38V39M23 49v7m18-7v7M18 56h28" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-              {!isAdmin && <path d="m43 35 4-4a6 6 0 0 0-8-8l-4 4 4 4-5 5 4 4 5-5Zm-5-8 4 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>}
-            </svg>
+            <Image src="/building-safety-logo.png" alt="" width={224} height={212} priority />
           </div>
           <div className="portal-brand-name">TOOLROOM</div>
           <div className="portal-brand-subtitle">{isAdmin ? 'ADMIN PORTAL' : 'STOREKEEPER PORTAL'}</div>

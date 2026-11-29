@@ -31,6 +31,8 @@ export default function IssueToolsPage() {
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null)
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [acknowledged, setAcknowledged] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     Promise.all([getAllTools(), getSites()]).then(([toolRows, siteRows]) => {
@@ -39,15 +41,18 @@ export default function IssueToolsPage() {
     }).catch(error => alert('Unable to load store data: ' + error))
   }, [])
 
-  async function loadTools() {
-    const result = await getAllTools()
-    setTools(result ?? [])
-  }
-
   async function searchWorkersFn(query: string) {
     if (!query.trim()) { setWorkers([]); return }
-    const result = await searchWorkers(query)
-    setWorkers(result)
+    setLoading(true)
+    setError('')
+    try {
+      const result = await searchWorkers(query)
+      setWorkers(result.filter(worker => worker.status === 'active'))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to search workers')
+    } finally {
+      setLoading(false)
+    }
   }
 
   function selectWorker(worker: Worker) {
@@ -57,18 +62,14 @@ export default function IssueToolsPage() {
   }
 
   function addItem(tool: Tool, qty: number) {
-    const existing = data.items.find(i => i.tool_id === tool.id)
-    if (existing) {
-      setData(d => ({
-        ...d,
-        items: d.items.map(i => i.tool_id === tool.id ? { ...i, quantity: Math.min(i.quantity + qty, tool.available_quantity) } : i),
-      }))
-    } else if (qty > 0) {
-      setData(d => ({
-        ...d,
-        items: [...d.items, { tool_id: tool.id, quantity: Math.min(qty, tool.available_quantity) }],
-      }))
-    }
+    setData(current => {
+      const existing = current.items.find(item => item.tool_id === tool.id)
+      const nextQuantity = Math.min(tool.available_quantity, Math.max(0, (existing?.quantity ?? 0) + qty))
+      const items = current.items.filter(item => item.tool_id !== tool.id)
+      return nextQuantity > 0
+        ? { ...current, items: [...items, { tool_id: tool.id, quantity: nextQuantity }] }
+        : { ...current, items }
+    })
   }
 
   function removeItem(toolId: string) {
@@ -76,7 +77,12 @@ export default function IssueToolsPage() {
   }
 
   async function submitIssue() {
+    if (!acknowledged) {
+      setError('Confirm the worker’s acknowledgement before issuing tools.')
+      return
+    }
     setLoading(true)
+    setError('')
     try {
       // Generate reference
       const ref = `ISSUE-${Date.now().toString().slice(-6)}`
@@ -90,8 +96,9 @@ export default function IssueToolsPage() {
       setData({ worker_id: '', site_id: '', work_area: '', expected_return_date: '', purpose: '', items: [] })
       setSelectedWorker(null)
       setStep(1)
+      setAcknowledged(false)
     } catch (e) {
-      alert('Failed to issue tools: ' + e)
+      setError(e instanceof Error ? e.message : 'Failed to issue tools')
     } finally {
       setLoading(false)
     }
@@ -118,6 +125,7 @@ export default function IssueToolsPage() {
         <h1 className="text-xl font-bold text-brand-charcoal">Issue Tools</h1>
         <p className="text-sm text-brand-muted mt-0.5">Record tools being handed to a worker.</p>
       </div>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {/* Progress Stepper */}
       <div className="flex items-center gap-2">
@@ -294,7 +302,7 @@ export default function IssueToolsPage() {
           </div>
 
           <div className="flex items-start gap-2 mb-5">
-            <input type="checkbox" id="confirm" className="mt-1" />
+            <input type="checkbox" id="confirm" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} className="mt-1" />
             <label htmlFor="confirm" className="text-sm text-slate-600">
               I confirm that the above tools are being issued to the named worker. The worker acknowledges receipt of these tools in good condition.
             </label>
@@ -302,7 +310,7 @@ export default function IssueToolsPage() {
 
           <div className="flex justify-between">
             <button onClick={() => setStep(3)} className="btn-secondary">← Back</button>
-            <button onClick={submitIssue} disabled={loading} className="btn-primary py-2.5 px-8">
+            <button onClick={() => void submitIssue()} disabled={loading || !acknowledged} className="btn-primary py-2.5 px-8">
               {loading ? 'Recording...' : 'Confirm Tool Issue'}
             </button>
           </div>
