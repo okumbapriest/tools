@@ -75,7 +75,7 @@ export default function PortalShell({
             </div>
           ) : (
             <div className="portal-user">
-              <div className="portal-avatar">{displayName.charAt(0).toUpperCase()}</div>
+              <div className="portal-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#dceaff"/><circle cx="24" cy="17" r="9" fill="#2563eb"/><path d="M7 43c1-10 8-15 17-15s16 5 17 15" fill="#1d4ed8"/></svg></div>
               <div className="portal-user-copy"><strong>{displayName}</strong><span>Storekeeper</span></div>
               <span className="portal-chevron">⌄</span>
             </div>
