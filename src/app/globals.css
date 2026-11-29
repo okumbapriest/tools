@@ -760,3 +760,6 @@ body {
   .portal-content .text-3xl { font-size:22px; }
   .portal-footer small { display:none; }
 }
+
+.portal-footer-brand { display:inline-flex; align-items:center; gap:4px; }
+.portal-footer-brand svg { width:22px; height:22px; flex:0 0 22px; color:#d7a84b; }
