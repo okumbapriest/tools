@@ -38,37 +38,24 @@ export default function PortalShell({
           <div className="portal-brand-name">TOOLROOM</div>
           <div className="portal-brand-subtitle">{isAdmin ? 'ADMIN PORTAL' : 'STOREKEEPER PORTAL'}</div>
         </div>
-
         <nav className="portal-nav" aria-label={isAdmin ? 'Admin navigation' : 'Storekeeper navigation'}>
           {navItems.map((item) => {
             const active = pathname === item.href || (item.href !== '/admin/dashboard' && item.href !== '/storekeeper/dashboard' && pathname.startsWith(item.href))
             return (
               <Link key={item.href} href={item.href} className={active ? 'portal-nav-link active' : 'portal-nav-link'} aria-current={active ? 'page' : undefined}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d={item.icon}/>
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.icon}/></svg>
                 <span>{item.label}</span>
               </Link>
             )
           })}
         </nav>
-
         <form action={signOut} className="portal-logout">
           <button type="submit" className="portal-nav-link">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 012 2v14a2 2 0 01-2 2h-6"/>
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 012 2v14a2 2 0 01-2 2h-6"/></svg>
             <span>Logout</span>
           </button>
         </form>
-
-        <div className="portal-sidebar-footer">
-          <span>TOOLROOM</span><span className="portal-footer-separator">|</span>
-          <span>Construction Tool Management System</span>
-          <small>v1.0.0</small>
-        </div>
       </aside>
-
       <main className="portal-main">
         <header className="portal-topbar">
           {isAdmin ? (
@@ -86,6 +73,10 @@ export default function PortalShell({
         </header>
         <div className="portal-content">{children}</div>
       </main>
+      <footer className="portal-footer">
+        <span className="portal-footer-brand">TOOLROOM</span><span className="portal-footer-separator">|</span>
+        <span>Construction Tool Management System</span><small>v1.0.0</small>
+      </footer>
     </div>
   )
 }
