@@ -222,8 +222,9 @@ $$;
 CREATE OR REPLACE FUNCTION public.log_activity()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
-AS $$
+SECURITY DEFINER
+SET search_path = public, auth
+AS $
 BEGIN
   INSERT INTO public.activity_logs (action, user_id, target_table, target_id, details)
   VALUES (TG_ARGV[0]::public.activity_action, auth.uid(), TG_TABLE_NAME, NEW.id, to_jsonb(NEW));
