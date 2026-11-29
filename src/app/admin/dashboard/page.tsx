@@ -38,8 +38,8 @@ export default async function AdminDashboardPage() {
           <h2 className="portal-panel-title mb-4">Current Storekeeper</h2>
           {storekeeper ? (
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-brand-blue font-bold text-2xl">
-                {(storekeeper.users?.full_name || 'Storekeeper').charAt(0).toUpperCase()}
+              <div className="w-16 h-16 rounded-full bg-blue-100 overflow-hidden flex items-center justify-center">
+                <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#dceaff"/><circle cx="32" cy="23" r="12" fill="#2563eb"/><path d="M8 58c2-14 11-21 24-21s22 7 24 21" fill="#1d4ed8"/></svg>
               </div>
               <div className="min-w-0">
                 <p className="font-bold text-slate-900">{storekeeper.users?.full_name || 'Storekeeper'}</p>
