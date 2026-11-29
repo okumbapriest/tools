@@ -221,20 +221,12 @@ export async function updateTool(id: string, data: any) {
 // ============================================================
 export async function createIssue(issueData: any, items: Array<{ tool_id: string; quantity: number }>) {
   const supabase = await createServerSupabaseClient()
-  const { data: issue, error } = await supabase
-    .from('issues')
-    .insert(issueData)
-    .select()
-    .single()
+  const { data, error } = await supabase.rpc('create_tool_issue', {
+    p_issue: issueData,
+    p_items: items,
+  })
   if (error) throw error
-
-  const { error: itemError } = await supabase
-    .from('issue_items')
-    .insert(items.map(i => ({ ...i, issue_id: issue.id })))
-
-  if (itemError) throw itemError
-
-  return issue
+  return data
 }
 
 export async function getOutstandingTools(filters?: {
@@ -248,8 +240,9 @@ export async function getOutstandingTools(filters?: {
     .from('issues')
     .select(`
       *,
-      workers ( full_name, worker_id, assigned_site_id, sites ( name ) ),
-      issue_items ( tools ( tool_name, asset_code, category_id ) )
+      workers ( full_name, worker_id, assigned_site_id ),
+      sites ( name ),
+      issue_items ( id, quantity, tools ( tool_name, asset_code, category_id ), return_items ( quantity_returned ) )
     `)
     .in('status', ['issued', 'partially_returned'])
 
@@ -285,26 +278,45 @@ export async function getWorkerOutstandingItems(workerId: string) {
   return data
 }
 
-export async function createReturn(returnData: any, items: Array<{
-  tool_id: string
+export async function getOutstandingIssueItems() {
+  const supabase = await createServerSupabaseClient()
+  const { data, error } = await supabase
+    .from('issues')
+    .select(`
+      id, reference, worker_id, site_id, created_at, expected_return_date,
+      workers ( full_name, worker_id ),
+      issue_items (
+        id, tool_id, quantity,
+        tools ( tool_name, asset_code ),
+        return_items ( quantity_returned )
+      )
+    `)
+    .in('status', ['issued', 'partially_returned'])
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []).map((issue: any) => ({
+    ...issue,
+    issue_items: (issue.issue_items ?? []).map((item: any) => ({
+      ...item,
+      remaining: Math.max(0, item.quantity - (item.return_items ?? []).reduce((sum: number, r: any) => sum + r.quantity_returned, 0)),
+    })).filter((item: any) => item.remaining > 0),
+  })).filter((issue: any) => issue.issue_items.length > 0)
+}
+
+export async function createReturnTransaction(issueId: string, items: Array<{
+  issue_item_id: string
   quantity_returned: number
   condition: string
   inspection_notes?: string
-}>) {
+}>, notes?: string) {
   const supabase = await createServerSupabaseClient()
-  const { data: ret, error } = await supabase
-    .from('returns')
-    .insert(returnData)
-    .select()
-    .single()
+  const { data, error } = await supabase.rpc('record_tool_return', {
+    p_issue_id: issueId,
+    p_items: items,
+    p_notes: notes ?? null,
+  })
   if (error) throw error
-
-  const { error: itemError } = await supabase
-    .from('return_items')
-    .insert(items.map(i => ({ ...i, return_id: ret.id })))
-
-  if (itemError) throw itemError
-  return ret
+  return data
 }
 
 // ============================================================
@@ -488,4 +500,16 @@ export async function getCategories() {
     .select('*')
     .order('name')
   return data
+}
+
+
+// Company-wide worker directory for administrator oversight.
+export async function getWorkerDirectory() {
+  const supabase = await createServerSupabaseClient()
+  const { data, error } = await supabase
+    .from('workers')
+    .select('*, sites:sites!workers_assigned_site_id_fkey(name)')
+    .order('full_name')
+  if (error) throw error
+  return data ?? []
 }

@@ -1,11 +1,16 @@
 import { getDashboardStats, getTodayMovements, getOutstandingTools, searchWorkers, getAllWorkers } from '@/lib/queries'
 import Link from 'next/link'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 
 const reportPeriods = [['This Week',7],['This Month',30],['3 Months',90],['6 Months',180],['1 Year',365]] as const
 
 export default async function StorekeeperDashboardPage({searchParams}:{searchParams:Promise<{q?:string}>}) {
   const {q=''}=await searchParams
   const query=q.trim()
+  const supabase = await createServerSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data: profile } = user ? await supabase.from('users').select('full_name').eq('id', user.id).single() : { data: null }
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'Storekeeper'
   const [stats,movements,outstanding,workers]=await Promise.all([
     getDashboardStats(),getTodayMovements(),getOutstandingTools({status:'all'}),query?searchWorkers(query):getAllWorkers(),
   ])
@@ -13,7 +18,7 @@ export default async function StorekeeperDashboardPage({searchParams}:{searchPar
   return (
     <div className="portal-storekeeper-dashboard">
       <div className="flex items-start justify-between gap-4">
-        <div><h1 className="text-2xl font-bold text-brand-charcoal">Welcome, Storekeeper</h1><p className="text-sm text-brand-muted mt-1">Manage the store. Keep track of every tool.</p></div>
+        <div><h1 className="text-2xl font-bold text-brand-charcoal">Welcome, {displayName}</h1><p className="text-sm text-brand-muted mt-1">Manage the store. Keep track of every tool.</p></div>
         <p className="hidden sm:block text-right text-sm font-semibold leading-tight text-brand-blue">Every Tool<br/>Accounted For.</p>
       </div>
 
