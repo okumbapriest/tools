@@ -1,4 +1,4 @@
-import { getDashboardStats, getTodayMovements, getOutstandingTools, searchWorkers, getAllWorkers } from '@/lib/queries'
+import { getDashboardStats, getTodayMovements, getOutstandingTools, searchWorkers } from '@/lib/queries'
 import Link from 'next/link'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 
@@ -12,7 +12,7 @@ export default async function StorekeeperDashboardPage({searchParams}:{searchPar
   const welcomeName = profile?.full_name || 'Storekeeper'
   const query=q.trim()
   const [stats,movements,outstanding,workers]=await Promise.all([
-    getDashboardStats(),getTodayMovements(),getOutstandingTools({status:'all'}),query?searchWorkers(query):getAllWorkers(),
+    getDashboardStats(),getTodayMovements(),getOutstandingTools({status:'all'}),query?searchWorkers(query):Promise.resolve([]),
   ])
 
   return (
@@ -36,11 +36,11 @@ export default async function StorekeeperDashboardPage({searchParams}:{searchPar
 
       <div className="portal-storekeeper-middle">
         <section className="portal-panel">
-          <div className="flex items-center justify-between gap-3 mb-3"><h2 className="portal-panel-title">⌕ &nbsp;Search Workers</h2><span className="text-xs text-slate-500">{workers?.length??0} found</span></div>
+          <div className="flex items-center gap-3 mb-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="w-5 h-5 text-brand-blue"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 4.5 4.5"/></svg><h2 className="portal-panel-title">Search Workers</h2></div>
           <form method="get" className="flex gap-2 mb-3"><input className="worker-search-input flex-1" name="q" defaultValue={query} placeholder="Enter name or ID..." aria-label="Search workers by name or ID"/><button className="btn-primary" type="submit">Search</button></form>
           <div className="divide-y divide-slate-100">
-            {(workers??[]).slice(0,3).map((worker:any)=><div key={worker.id} className="flex items-center justify-between gap-2 py-2 text-sm"><div className="min-w-0"><p className="font-semibold text-slate-800 truncate">{worker.full_name}</p><p className="text-xs text-slate-500">{worker.worker_id} · {worker.trade||'Worker'}</p></div><span className={worker.status==='active'?'badge badge-green':'badge badge-gray'}>{worker.status}</span></div>)}
-            {(!workers||workers.length===0)&&<p className="text-sm text-slate-500 py-4">{query?'No workers match your search.':'No workers registered yet.'}</p>}
+            {query&&(workers??[]).slice(0,3).map((worker:any)=><div key={worker.id} className="flex items-center justify-between gap-2 py-2 text-sm"><div className="min-w-0"><p className="font-semibold text-slate-800 truncate">{worker.full_name}</p><p className="text-xs text-slate-500">{worker.worker_id} · {worker.trade||'Worker'}</p></div><span className={worker.status==='active'?'badge badge-green':'badge badge-gray'}>{worker.status}</span></div>)}
+            {query&&(!workers||workers.length===0)&&<p className="text-sm text-slate-500 py-4">No workers match your search.</p>}
           </div>
           <Link href="/storekeeper/workers" className="inline-block text-xs text-brand-blue mt-2 hover:underline">Manage workers →</Link>
         </section>
@@ -63,8 +63,12 @@ export default async function StorekeeperDashboardPage({searchParams}:{searchPar
 
         <section className="portal-panel">
           <div className="flex items-center justify-between mb-3"><h2 className="portal-panel-title">Today’s Movements</h2><Link href="/storekeeper/history" className="text-xs text-brand-blue font-semibold">View All →</Link></div>
-          <Movement label="Issues" count={movements.issues} arrow="↑" blue/>
-          <Movement label="Returns" count={movements.returns} arrow="↓"/>
+          <table className="w-full text-sm"><thead><tr><th className="text-left">Type</th><th className="text-right">Count</th></tr></thead>
+            <tbody>
+              <tr><td><span className="inline-flex items-center gap-3"><span className="text-lg font-bold text-blue-600">↑</span>Issues</span></td><td className="text-right font-semibold">{movements.issues}</td></tr>
+              <tr><td><span className="inline-flex items-center gap-3"><span className="text-lg font-bold text-green-600">↓</span>Returns</span></td><td className="text-right font-semibold">{movements.returns}</td></tr>
+            </tbody>
+          </table>
         </section>
       </div>
 
