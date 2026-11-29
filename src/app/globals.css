@@ -890,3 +890,6 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
   .portal-footer { padding:0 10px; font-size:9px; }
   .portal-footer small { display:none; }
 }
+
+.portal-avatar { overflow: hidden; padding: 0; }
+.portal-avatar svg { display:block; width:100%; height:100%; }
