@@ -29,11 +29,21 @@ export default function PortalShell({
       <aside className="portal-sidebar">
         <div className="portal-brand">
           <div className="portal-logo" aria-hidden="true">
-            <svg viewBox="0 0 64 64" fill="none">
-              <path d="M13 28h38l-4-8H17l-4 8Z" fill="currentColor"/>
-              <path d="M20 18c1-8 7-13 12-13s11 5 12 13M27 7v13m10-13v13" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
-              <path d="M24 28v8m16-8v8M8 39h48M13 39v10h38V39M23 49v7m18-7v7M18 56h28" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            {isAdmin ? (
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M10 28h44l-5-9H15l-5 9Z" fill="currentColor"/>
+                <path d="M20 18c1-8 6-13 12-13s11 5 12 13M27 7v13m10-13v13" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+                <path d="M16 29v25h32V29M8 54h48M22 36h8v8h-8zm12 0h8v8h-8zM27 54v-8h10v8" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round"/>
+              </svg>
+            ) : (
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M8 27h40l-5-9H13l-5 9Z" fill="currentColor"/>
+                <path d="M18 17c1-7 6-12 12-12s11 5 12 12M25 7v12m10-12v12" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+                <path d="M16 28v8h24v-8M8 36h40" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round"/>
+                <path d="M42 35a12 12 0 0 1 13 12l-5 5-7-7-5 5-4-4 5-5-7-7 5-5a12 12 0 0 1 5 6Z" fill="currentColor"/>
+                <path d="m24 48 11-11 5 5-11 11H24v-5Z" fill="currentColor"/>
+              </svg>
+            )}
           </div>
           <div className="portal-brand-name">TOOLROOM</div>
           <div className="portal-brand-subtitle">{isAdmin ? 'ADMIN PORTAL' : 'STOREKEEPER PORTAL'}</div>
@@ -65,7 +75,7 @@ export default function PortalShell({
             </div>
           ) : (
             <div className="portal-user">
-              <div className="portal-avatar">{displayName.charAt(0).toUpperCase()}</div>
+              <div className="portal-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#dceaff"/><circle cx="24" cy="17" r="9" fill="#2563eb"/><path d="M7 43c1-10 8-15 17-15s16 5 17 15" fill="#1d4ed8"/></svg></div>
               <div className="portal-user-copy"><strong>{displayName}</strong><span>Storekeeper</span></div>
               <span className="portal-chevron">⌄</span>
             </div>
