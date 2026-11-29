@@ -241,7 +241,7 @@ export async function getOutstandingTools(filters?: {
     .select(`
       *,
       workers ( full_name, worker_id, assigned_site_id, sites ( name ) ),
-      issue_items ( id, quantity, tools ( tool_name, asset_code, category_id ), return_items ( quantity_returned ) )
+      issue_items ( tools ( tool_name, asset_code, category_id ) )
     `)
     .in('status', ['issued', 'partially_returned'])
 

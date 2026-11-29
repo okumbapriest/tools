@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { searchWorkers, getAllTools, createIssue } from '@/lib/queries'
-import type { Worker, Tool } from '@/types/database'
+import { searchWorkers, getAllTools, getSites, createIssue } from '@/lib/queries'
+import type { Worker, Tool, Site } from '@/types/database'
 
 type Step = 1 | 2 | 3 | 4
 type IssueData = {
@@ -26,13 +26,17 @@ export default function IssueToolsPage() {
   })
   const [workers, setWorkers] = useState<Worker[]>([])
   const [tools, setTools] = useState<Tool[]>([])
+  const [sites, setSites] = useState<Site[]>([])
   const [search, setSearch] = useState('')
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null)
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   useEffect(() => {
-    loadTools()
+    Promise.all([getAllTools(), getSites()]).then(([toolRows, siteRows]) => {
+      setTools(toolRows ?? [])
+      setSites(siteRows ?? [])
+    }).catch(error => alert('Unable to load store data: ' + error))
   }, [])
 
   async function loadTools() {
@@ -186,7 +190,9 @@ export default function IssueToolsPage() {
               <label className="form-label">Site / Project</label>
               <select className="form-input" value={data.site_id} onChange={e => setData(d => ({ ...d, site_id: e.target.value }))}>
                 <option value="">Select site...</option>
+                {sites.map(site => <option key={site.id} value={site.id}>{site.name}{site.location ? ` — ${site.location}` : ''}</option>)}
               </select>
+              {sites.length === 0 && <p className="text-xs text-amber-700 mt-1">No active sites are registered. Add a site in the Admin Portal before issuing tools.</p>}
             </div>
             <div>
               <label className="form-label">Work Area</label>

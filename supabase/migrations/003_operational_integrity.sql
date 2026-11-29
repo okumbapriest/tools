@@ -37,6 +37,18 @@ BEGIN
   END IF;
 
   IF v_tool_id IS NOT NULL THEN
+    -- Keep damaged and repair stock quarantined when returned from a worker.
+    IF TG_TABLE_NAME = 'return_items' THEN
+      UPDATE public.tools
+      SET damaged_quantity = GREATEST(0, damaged_quantity
+        - CASE WHEN TG_OP IN ('UPDATE','DELETE') AND OLD.condition = 'damaged' THEN OLD.quantity_returned ELSE 0 END
+        + CASE WHEN TG_OP IN ('INSERT','UPDATE') AND NEW.condition = 'damaged' THEN NEW.quantity_returned ELSE 0 END),
+      under_repair_quantity = GREATEST(0, under_repair_quantity
+        - CASE WHEN TG_OP IN ('UPDATE','DELETE') AND OLD.condition = 'needs_repair' THEN OLD.quantity_returned ELSE 0 END
+        + CASE WHEN TG_OP IN ('INSERT','UPDATE') AND NEW.condition = 'needs_repair' THEN NEW.quantity_returned ELSE 0 END)
+      WHERE id = v_tool_id;
+    END IF;
+
     UPDATE public.tools t
     SET issued_quantity = GREATEST(0, COALESCE((
       SELECT SUM(ii.quantity - COALESCE((
@@ -202,5 +214,19 @@ BEGIN
   END LOOP;
   IF v_total = 0 THEN RAISE EXCEPTION 'No return quantities recorded'; END IF;
   RETURN to_jsonb(v_return);
+END;
+$$;
+
+-- The original activity trigger cast CURRENT_USER ('authenticated') to UUID,
+-- which fails for normal signed-in users and blocks issue/return transactions.
+CREATE OR REPLACE FUNCTION public.log_activity()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+AS $$
+BEGIN
+  INSERT INTO public.activity_logs (action, user_id, target_table, target_id, details)
+  VALUES (TG_ARGV[0]::public.activity_action, auth.uid(), TG_TABLE_NAME, NEW.id, to_jsonb(NEW));
+  RETURN NEW;
 END;
 $$;
