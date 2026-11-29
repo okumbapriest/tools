@@ -501,3 +501,15 @@ export async function getCategories() {
     .order('name')
   return data
 }
+
+
+// Company-wide worker directory for administrator oversight.
+export async function getWorkerDirectory() {
+  const supabase = await createServerSupabaseClient()
+  const { data, error } = await supabase
+    .from('workers')
+    .select('*, sites:sites!workers_assigned_site_id_fkey(name)')
+    .order('full_name')
+  if (error) throw error
+  return data ?? []
+}
