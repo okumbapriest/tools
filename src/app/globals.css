@@ -695,3 +695,198 @@ body {
  .portal-content .text-3xl { font-size:23px; }
  .portal-footer small { display:none; }
 }
+
+
+/* Whole-application blue/white reference skin: shared by every admin/storekeeper route */
+:root {
+  --portal-navy: #101d35;
+  --portal-navy-deep: #0d192e;
+  --portal-blue: #2168e8;
+  --portal-blue-strong: #075de0;
+  --portal-blue-soft: #eaf2ff;
+  --portal-border: #dce4f1;
+  --portal-surface: #ffffff;
+  --portal-canvas: #f4f7fc;
+  --portal-text: #101b32;
+}
+html, body { min-height: 100%; }
+body { background: var(--portal-canvas); color: var(--portal-text); }
+.portal-shell { background: var(--portal-canvas); }
+.portal-sidebar { background: linear-gradient(180deg,var(--portal-navy) 0%,var(--portal-navy-deep) 100%); }
+.portal-brand { align-items: flex-start; }
+.portal-nav-link.active { background: var(--portal-blue); }
+.portal-main { background: #f5f7fc; }
+.portal-content { width: 100%; }
+.portal-content > * + * { margin-top: 16px; }
+.portal-content h1 { color: #101b32; font-size: 23px; line-height: 1.2; font-weight: 750; }
+.portal-content h2 { color: #17243c; font-weight: 700; }
+.portal-content p { line-height: 1.45; }
+.portal-content .text-brand-muted { color: #52627c; }
+.portal-content .text-brand-blue { color: var(--portal-blue-strong); }
+
+/* White panels, stat tiles, filters and form surfaces */
+.portal-content .bg-white.rounded-xl,
+.portal-content .bg-white.rounded-lg,
+.portal-content section.bg-white,
+.portal-content form.bg-white,
+.portal-content .stat-card {
+  background: var(--portal-surface);
+  border: 1px solid var(--portal-border);
+  border-radius: 9px;
+  box-shadow: 0 2px 5px rgba(15,29,53,.05);
+}
+.portal-content .stat-card { padding: 16px; }
+.portal-content .border-slate-200,
+.portal-content .border-slate-300 { border-color: var(--portal-border); }
+.portal-content .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #edf1f7; }
+.portal-content .bg-slate-50 { background: #f7f9fd; }
+.portal-content .hover\\:bg-slate-50:hover { background: #f1f5fb; }
+
+/* Inputs across every page, including modal forms */
+.portal-content input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.portal-content select,
+.portal-content textarea {
+  min-height: 39px;
+  border: 1px solid #d7dfeb;
+  border-radius: 7px;
+  background: #fff;
+  color: #17243c;
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  box-shadow: none;
+}
+.portal-content input:focus,
+.portal-content select:focus,
+.portal-content textarea:focus {
+  border-color: #5b95f6;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+}
+.portal-content input::placeholder,
+.portal-content textarea::placeholder { color: #8290a8; }
+.portal-content label,
+.portal-content .form-label { color: #34445f; font-size: 12px; font-weight: 600; }
+
+/* Blue action system */
+.portal-content button:not(.portal-nav-link),
+.portal-content [role=button] { transition: background-color .15s ease,border-color .15s ease,box-shadow .15s ease; }
+.portal-content .btn-primary,
+.portal-content button.bg-brand-blue,
+.portal-content button.bg-blue-600 {
+  background: #2168e8;
+  color: #fff;
+  border-color: #2168e8;
+  border-radius: 7px;
+  font-weight: 650;
+}
+.portal-content .btn-primary:hover,
+.portal-content button.bg-brand-blue:hover,
+.portal-content button.bg-blue-600:hover { background: #1559d6; }
+.portal-content .btn-secondary {
+  background: #fff;
+  color: #075de0;
+  border: 1px solid #9bbdff;
+  border-radius: 7px;
+  font-weight: 650;
+}
+.portal-content .btn-secondary:hover { background: #eff6ff; border-color: #2168e8; }
+.portal-content .btn-danger { border-radius: 7px; }
+.portal-content a.text-brand-blue,
+.portal-content a.text-blue-600 { color: #075de0; }
+
+/* Data tables: compact header band and fine blue-grey rules */
+.portal-content table { width: 100%; border-collapse: separate; border-spacing: 0; color: #17243c; }
+.portal-content table thead { background: #f0f4fb; }
+.portal-content table th {
+  padding: 10px 12px;
+  color: #33425d;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  border-bottom: 1px solid #dce4f1;
+}
+.portal-content table td {
+  padding: 10px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid #edf1f7;
+  background: #fff;
+}
+.portal-content table tbody tr:hover td { background: #f6f9ff; }
+.portal-content table tbody tr:last-child td { border-bottom: 0; }
+
+/* Modals and overlays keep the same white panel / navy text language */
+.portal-content [role=dialog],
+.portal-content .modal,
+.portal-content .modal-content {
+  background: #fff;
+  border: 1px solid #dce4f1;
+  border-radius: 12px;
+  box-shadow: 0 22px 60px rgba(15,29,53,.22);
+}
+.portal-content .badge { border-radius: 5px; font-weight: 650; }
+.portal-content .badge-blue { background:#e8f1ff; color:#1d5fc4; }
+.portal-content .badge-green { background:#e8f7ef; color:#167947; }
+.portal-content .badge-yellow { background:#fff5df; color:#9a5b00; }
+.portal-content .badge-red { background:#fff0f0; color:#b4232c; }
+.portal-content .badge-gray { background:#eef2f7; color:#52627c; }
+
+/* Reference-sized dashboard composition */
+.portal-admin-dashboard, .portal-storekeeper-dashboard { gap: 16px; }
+.portal-admin-dashboard > .grid:first-of-type,
+.portal-storekeeper-dashboard > .grid:first-of-type { gap: 14px; }
+.portal-admin-dashboard .stat-card,
+.portal-storekeeper-dashboard .stat-card { min-height: 128px; }
+.portal-admin-dashboard .portal-panel,
+.portal-storekeeper-dashboard .portal-panel { padding: 14px 15px; }
+.portal-admin-dashboard .portal-panel-title,
+.portal-storekeeper-dashboard .portal-panel-title { font-size: 15px; letter-spacing: -.25px; }
+.portal-storekeeper-dashboard .dashboard-action { min-height: 54px; }
+.portal-storekeeper-dashboard .portal-panel table th,
+.portal-storekeeper-dashboard .portal-panel table td { padding: 9px 10px; }
+.portal-admin-dashboard .portal-report-link,
+.portal-storekeeper-dashboard .portal-report-link { min-height: 35px; }
+.portal-admin-dashboard { position: relative; padding-bottom: 90px; }
+.portal-admin-dashboard:after {
+  content: "";
+  position: absolute;
+  left: -18px; right: -18px; bottom: 0;
+  height: 82px;
+  pointer-events: none;
+  opacity: .28;
+  background:
+    linear-gradient(to top,#8ba6cf 0 18px,transparent 18px),
+    repeating-linear-gradient(90deg,transparent 0 12px,#8ba6cf 12px 18px,transparent 18px 26px);
+  clip-path: polygon(0 100%,0 72%,3% 72%,3% 48%,5% 48%,5% 64%,8% 64%,8% 30%,10% 30%,10% 64%,13% 64%,13% 48%,16% 48%,16% 72%,20% 72%,20% 36%,23% 36%,23% 72%,27% 72%,27% 20%,31% 20%,31% 72%,35% 72%,35% 42%,38% 42%,38% 72%,42% 72%,42% 30%,46% 30%,46% 72%,50% 72%,50% 48%,54% 48%,54% 72%,58% 72%,58% 28%,62% 28%,62% 72%,67% 72%,67% 45%,71% 45%,71% 72%,75% 72%,75% 18%,79% 18%,79% 72%,84% 72%,84% 36%,88% 36%,88% 72%,92% 72%,92% 48%,96% 48%,96% 72%,100% 72%,100% 100%);
+}
+.portal-footer { min-height: 58px; }
+
+/* Responsive: preserve the reference's full labels until compact tablet width */
+@media (max-width: 900px) {
+  .portal-shell { grid-template-columns: 68px minmax(0,1fr); }
+  .portal-sidebar { width:68px; min-width:68px; }
+  .portal-brand { min-height:100px; padding:14px 8px; align-items:center; }
+  .portal-logo { width:36px; height:36px; margin-bottom:5px; }
+  .portal-brand-name { font-size:10px; letter-spacing:0; }
+  .portal-brand-subtitle,.portal-nav-link span { display:none; }
+  .portal-nav-link { justify-content:center; padding:12px 8px; }
+  .portal-nav-link svg { width:22px; height:22px; }
+  .portal-topbar { height:74px; padding:0 18px; }
+  .portal-content { padding:18px 14px; }
+}
+@media (max-width: 760px) {
+  .portal-admin-mid,.portal-admin-lower,.portal-storekeeper-middle,.portal-storekeeper-bottom { grid-template-columns:1fr; }
+  .portal-admin-dashboard .grid,.portal-storekeeper-dashboard .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .portal-admin-dashboard .portal-admin-mid,.portal-admin-dashboard .portal-admin-lower { grid-template-columns:1fr; }
+  .portal-content > * + * { margin-top:12px; }
+}
+@media (max-width: 520px) {
+  .portal-shell { grid-template-columns:56px minmax(0,1fr); }
+  .portal-sidebar { width:56px; min-width:56px; }
+  .portal-topbar { height:64px; padding:0 12px; }
+  .portal-content { padding:14px 10px; }
+  .portal-admin-dashboard .grid,.portal-storekeeper-dashboard .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .portal-content .stat-card { min-height:100px; padding:10px; }
+  .portal-content .text-3xl { font-size:22px; }
+  .portal-footer { padding:0 10px; font-size:9px; }
+  .portal-footer small { display:none; }
+}
