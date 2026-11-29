@@ -740,7 +740,7 @@ body { background: var(--portal-canvas); color: var(--portal-text); }
 .portal-content .border-slate-300 { border-color: var(--portal-border); }
 .portal-content .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #edf1f7; }
 .portal-content .bg-slate-50 { background: #f7f9fd; }
-.portal-content .hover\\:bg-slate-50:hover { background: #f1f5fb; }
+.portal-content .hover\:bg-slate-50:hover { background: #f1f5fb; }
 
 /* Inputs across every page, including modal forms */
 .portal-content input:not([type=checkbox]):not([type=radio]):not([type=range]),
