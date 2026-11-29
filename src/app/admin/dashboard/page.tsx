@@ -72,16 +72,16 @@ export default async function AdminDashboardPage() {
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7edf7" strokeWidth="5"/>
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2563eb" strokeWidth="5" strokeDasharray={`${storePercent} ${100-storePercent}`} strokeLinecap="round"/>
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#173f8a" strokeWidth="5" strokeDasharray={`${issuedPercent} ${100-issuedPercent}`} strokeDashoffset={`-${storePercent}`} strokeLinecap="round"/>
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ef4444" strokeWidth="5" strokeDasharray={`${damagedPercent} ${100-damagedPercent}`} strokeDashoffset={`-${storePercent+issuedPercent}`} strokeLinecap="round"/>
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f59e0b" strokeWidth="5" strokeDasharray={`${repairPercent} ${100-repairPercent}`} strokeDashoffset={`-${storePercent+issuedPercent+damagedPercent}`} strokeLinecap="round"/>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#f59e0b" strokeWidth="5" strokeDasharray={`${damagedPercent} ${100-damagedPercent}`} strokeDashoffset={`-${storePercent+issuedPercent}`} strokeLinecap="round"/>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#8da3c7" strokeWidth="5" strokeDasharray={`${repairPercent} ${100-repairPercent}`} strokeDashoffset={`-${storePercent+issuedPercent+damagedPercent}`} strokeLinecap="round"/>
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center"><strong className="text-xl text-slate-900">{stats.total_tools.toLocaleString()}</strong><span className="text-xs text-slate-500">Total</span></div>
             </div>
             <div className="flex-1 space-y-2 text-xs">
               <Legend color="bg-blue-600" label="In Store" value={stats.in_store}/>
               <Legend color="bg-blue-900" label="Issued" value={stats.issued}/>
-              <Legend color="bg-red-500" label="Damaged" value={stats.damaged}/>
-              <Legend color="bg-amber-500" label="Under Repair" value={stats.under_repair || 0}/>
+              <Legend color="bg-amber-500" label="Damaged" value={stats.damaged}/>
+              <Legend color="bg-slate-400" label="Under Repair" value={stats.under_repair || 0}/>
             </div>
           </div>
         </section>
