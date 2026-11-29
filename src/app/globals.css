@@ -671,7 +671,7 @@ body {
 .login-page.portal-login-blue .login-remember input { accent-color:#2563eb; }
 .login-page.portal-login-blue .login-footer { color:rgba(20,45,80,.76); }
 @media (min-width:1440px) { .portal-content { padding:24px 18px 30px; } }
-@media (max-width:1050px) {
+@media (max-width:900px) {
  .portal-sidebar { width:68px; min-width:68px; }
  .portal-brand { min-height:100px; padding:14px 8px; align-items:center; }
  .portal-logo { width:36px; height:36px; margin-bottom:5px; }
