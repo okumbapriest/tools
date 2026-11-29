@@ -85,7 +85,7 @@ BEGIN
     END
     WHERE i.id = v_issue_id;
   END IF;
-  RETURN COALESCE(NEW, OLD);
+  RETURN NULL;
 END;
 $$;
 
@@ -180,12 +180,13 @@ BEGIN
       issue_item_id uuid, quantity_returned integer, condition text, inspection_notes text
     )
   LOOP
-    SELECT ii.quantity - COALESCE(SUM(ri.quantity_returned),0)
+    SELECT ii.quantity - COALESCE((
+      SELECT SUM(ri.quantity_returned)
+      FROM public.return_items ri WHERE ri.issue_item_id = ii.id
+    ), 0)
     INTO v_remaining
     FROM public.issue_items ii
-    LEFT JOIN public.return_items ri ON ri.issue_item_id = ii.id
     WHERE ii.id = v_item.issue_item_id AND ii.issue_id = v_issue.id
-    GROUP BY ii.id, ii.quantity
     FOR UPDATE OF ii;
     IF v_remaining IS NULL THEN RAISE EXCEPTION 'Return item does not belong to this issue'; END IF;
     IF v_item.quantity_returned IS NULL OR v_item.quantity_returned <= 0 OR v_item.quantity_returned > v_remaining THEN
