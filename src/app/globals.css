@@ -660,16 +660,16 @@ body {
 .portal-storekeeper-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
 .portal-content .quick-action-link { display:flex; align-items:center; gap:10px; color:#075de0; font-size:13px; padding:7px 0; }
 .portal-content .quick-action-link:hover { background:#eff6ff; }
-.portal-login-blue .login-page { background:radial-gradient(ellipse at 50% 0%,rgba(190,215,255,.55),transparent 50%),linear-gradient(145deg,#e9f1ff 0%,#f5f8ff 45%,#dce8fb 100%); color:#fff; }
-.portal-login-blue .login-hills-back { background:linear-gradient(145deg,#8db7ff,#4d83df); }
-.portal-login-blue .login-hills-front { background:linear-gradient(130deg,#214d94,#10264a); }
-.portal-login-blue .login-brand { color:#17325d; }
-.portal-login-blue .login-glass-card { background:rgba(13,29,53,.78); box-shadow:0 24px 70px rgba(13,42,75,.28),inset 0 1px 0 rgba(255,255,255,.16); }
-.portal-login-blue .login-eyebrow,.portal-login-blue .login-options a,.portal-login-blue .login-security svg { color:#8db7ff; }
-.portal-login-blue .login-input-wrap:focus-within { border-color:#8db7ff; box-shadow:0 0 0 3px rgba(141,183,255,.15); }
-.portal-login-blue .login-submit { background:linear-gradient(100deg,#2f7af5,#155ee4); color:#fff; box-shadow:0 8px 24px rgba(37,99,235,.25); }
-.portal-login-blue .login-remember input { accent-color:#2563eb; }
-.portal-login-blue .login-footer { color:rgba(20,45,80,.76); }
+.login-page.portal-login-blue { background:radial-gradient(ellipse at 50% 0%,rgba(190,215,255,.55),transparent 50%),linear-gradient(145deg,#e9f1ff 0%,#f5f8ff 45%,#dce8fb 100%); color:#fff; }
+.login-page.portal-login-blue .login-hills-back { background:linear-gradient(145deg,#8db7ff,#4d83df); }
+.login-page.portal-login-blue .login-hills-front { background:linear-gradient(130deg,#214d94,#10264a); }
+.login-page.portal-login-blue .login-brand { color:#17325d; }
+.login-page.portal-login-blue .login-glass-card { background:rgba(13,29,53,.78); box-shadow:0 24px 70px rgba(13,42,75,.28),inset 0 1px 0 rgba(255,255,255,.16); }
+.login-page.portal-login-blue .login-eyebrow,.login-page.portal-login-blue .login-options a,.login-page.portal-login-blue .login-security svg { color:#8db7ff; }
+.login-page.portal-login-blue .login-input-wrap:focus-within { border-color:#8db7ff; box-shadow:0 0 0 3px rgba(141,183,255,.15); }
+.login-page.portal-login-blue .login-submit { background:linear-gradient(100deg,#2f7af5,#155ee4); color:#fff; box-shadow:0 8px 24px rgba(37,99,235,.25); }
+.login-page.portal-login-blue .login-remember input { accent-color:#2563eb; }
+.login-page.portal-login-blue .login-footer { color:rgba(20,45,80,.76); }
 @media (min-width:1440px) { .portal-content { padding:24px 18px 30px; } }
 @media (max-width:1050px) {
  .portal-sidebar { width:68px; min-width:68px; }
