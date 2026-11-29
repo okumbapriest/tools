@@ -30,7 +30,7 @@ export default async function Home() {
   }
 
   return (
-    <main className="login-page">
+    <main className="login-page portal-login-blue">
       <div className="login-hills login-hills-back" />
       <div className="login-hills login-hills-front" />
 
