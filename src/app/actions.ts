@@ -72,17 +72,21 @@ export async function createStorekeeperAccount(formData: FormData) {
   }
 
   const userId = created.user.id
-  const { error: profileError } = await adminClient.from('users').insert({
-    id: userId,
-    email,
-    full_name: fullName || null,
-    password_hash: 'SUPABASE_AUTH_MANAGED',
-    is_active: true,
-  })
+  // The auth.users INSERT trigger creates public.users automatically.
+  // Update the trigger-created profile instead of inserting the same UUID again.
+  const { error: profileError } = await adminClient
+    .from('users')
+    .update({
+      email,
+      full_name: fullName || created.user.user_metadata?.full_name || null,
+      is_active: true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', userId)
 
   if (profileError) {
     await adminClient.auth.admin.deleteUser(userId)
-    return { error: `The Toolroom profile could not be saved: ${profileError.message}` }
+    return { error: `The Toolroom profile could not be updated: ${profileError.message}` }
   }
 
   const { error: appointmentError } = await supabase.rpc('appoint_storekeeper', { p_user_id: userId })
