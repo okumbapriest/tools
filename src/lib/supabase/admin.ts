@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 export function createSupabaseAdminClient() {
   // OpenNext exposes Worker secrets through Cloudflare's request bindings.
   const context = getCloudflareContext()
-  const env = context.env as Record<string, string | undefined>
+  const env = context.env as unknown as Record<string, string | undefined>
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL
   const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
 
