@@ -21,7 +21,6 @@ export default function StorekeeperControlPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState('')
-  const [createdEmail, setCreatedEmail] = useState('')
   const [error, setError] = useState('')
 
   async function loadData() {
@@ -74,7 +73,6 @@ export default function StorekeeperControlPage() {
       }
       setSuccess(result.success || 'Storekeeper account created.')
       setMode('view')
-      setCreatedEmail('')
       await loadData()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to create the storekeeper account')
