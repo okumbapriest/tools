@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { appointStorekeeper, getAppointedStorekeeper, getStorekeeperCandidates, removeStorekeeper } from '@/lib/queries'
+import { createStorekeeperAccount } from '@/app/actions'
 
 type StorekeeperAssignment = {
   id: string
@@ -14,12 +15,13 @@ type Candidate = { id: string; full_name: string | null; email: string }
 export default function StorekeeperControlPage() {
   const [current, setCurrent] = useState<StorekeeperAssignment | null>(null)
   const [candidates, setCandidates] = useState<Candidate[]>([])
-  const [mode, setMode] = useState<'view' | 'appoint' | 'remove'>('view')
+  const [mode, setMode] = useState<'view' | 'appoint' | 'remove' | 'create'>('view')
   const [selectedUser, setSelectedUser] = useState('')
   const [confirmText, setConfirmText] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState('')
+  const [createdEmail, setCreatedEmail] = useState('')
   const [error, setError] = useState('')
 
   async function loadData() {
@@ -55,6 +57,27 @@ export default function StorekeeperControlPage() {
       await loadData()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to appoint storekeeper')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleCreateAccount(formData: FormData) {
+    setSaving(true)
+    setError('')
+    setSuccess('')
+    try {
+      const result = await createStorekeeperAccount(formData)
+      if (result.error) {
+        setError(result.error)
+        return
+      }
+      setSuccess(result.success || 'Storekeeper account created.')
+      setMode('view')
+      setCreatedEmail('')
+      await loadData()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to create the storekeeper account')
     } finally {
       setSaving(false)
     }
@@ -103,12 +126,33 @@ export default function StorekeeperControlPage() {
         ) : <p className="text-muted py-4">No active storekeeper is appointed.</p>}
 
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => { setError(''); setMode('appoint') }} className="btn-primary" disabled={loading}>
-            {current ? 'Change Storekeeper' : 'Appoint Storekeeper'}
+          <button type="button" onClick={() => { setError(''); setMode('create') }} className="btn-primary" disabled={loading}>
+            Create Storekeeper Login
+          </button>
+          <button type="button" onClick={() => { setError(''); setMode('appoint') }} className="btn-secondary" disabled={loading}>
+            Appoint Existing User
           </button>
           {current && <button type="button" onClick={() => { setError(''); setMode('remove') }} className="btn-danger" disabled={loading}>Remove Storekeeper</button>}
         </div>
       </div>
+
+      {mode === 'create' && <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h2 className="font-semibold text-charcoal mb-2">Create Storekeeper Login</h2>
+        <p className="text-sm text-muted mb-5">Enter the email and temporary password the storekeeper will use to sign in. They can change the password themselves after signing in.</p>
+        <form action={handleCreateAccount} className="space-y-4">
+          <div><label htmlFor="storekeeper-name" className="form-label">Full name (optional)</label>
+            <input id="storekeeper-name" name="full_name" type="text" maxLength={200} className="form-input" placeholder="Storekeeper's full name" /></div>
+          <div><label htmlFor="storekeeper-email" className="form-label">Storekeeper email *</label>
+            <input id="storekeeper-email" name="email" type="email" required autoComplete="email" className="form-input" placeholder="storekeeper@company.com" /></div>
+          <div><label htmlFor="storekeeper-password" className="form-label">Temporary password *</label>
+            <input id="storekeeper-password" name="password" type="password" required minLength={10} autoComplete="new-password" className="form-input" placeholder="At least 10 characters" />
+            <p className="mt-1 text-xs text-slate-500">Share this password securely. The storekeeper can replace it from their Account & Password page.</p></div>
+          <div className="flex gap-2 justify-end">
+            <button type="button" onClick={() => setMode('view')} className="btn-secondary" disabled={saving}>Cancel</button>
+            <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Creating…' : 'Create & Appoint Storekeeper'}</button>
+          </div>
+        </form>
+      </div>}
 
       {mode === 'appoint' && <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
         <h2 className="font-semibold text-charcoal mb-4">Appoint New Storekeeper</h2>
@@ -143,7 +187,7 @@ export default function StorekeeperControlPage() {
       </div>}
 
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-700">
-        <strong>Note:</strong> Only an existing account can be appointed here. Account creation is handled separately; role changes are recorded with the administrator and preserved in the audit history.
+        <strong>Note:</strong> Creating a login automatically appoints that account as the active storekeeper. Only one storekeeper account is active at a time; replacing the current storekeeper removes their portal role but preserves historical records.
       </div>
     </div>
   )
