@@ -137,7 +137,7 @@ export default function StorekeeperControlPage() {
       {mode === 'create' && <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
         <h2 className="font-semibold text-charcoal mb-2">Create Storekeeper Login</h2>
         <p className="text-sm text-muted mb-5">Enter the email and temporary password the storekeeper will use to sign in. They can change the password themselves after signing in.</p>
-        <form action={handleCreateAccount} className="space-y-4">
+        <form onSubmit={event => { event.preventDefault(); void handleCreateAccount(new FormData(event.currentTarget)) }} className="space-y-4">
           <div><label htmlFor="storekeeper-name" className="form-label">Full name (optional)</label>
             <input id="storekeeper-name" name="full_name" type="text" maxLength={200} className="form-input" placeholder="Storekeeper's full name" /></div>
           <div><label htmlFor="storekeeper-email" className="form-label">Storekeeper email *</label>
