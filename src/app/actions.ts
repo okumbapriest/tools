@@ -54,7 +54,7 @@ export async function createStorekeeperAccount(formData: FormData) {
   if (password.length < 10) return { error: 'The temporary password must be at least 10 characters.' }
   if (fullName.length > 200) return { error: 'The name must be 200 characters or fewer.' }
 
-  let adminClient
+  let adminClient: ReturnType<typeof createSupabaseAdminClient>
   try {
     adminClient = createSupabaseAdminClient()
   } catch {
