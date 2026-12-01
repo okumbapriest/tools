@@ -6,6 +6,11 @@ import { AppProvider } from "@/contexts/AppProvider";
 export const metadata: Metadata = {
   title: "TOOLROOM — Construction Tool Management",
   description: "Every Tool Accounted For.",
+  icons: {
+    icon: "/toolroom-favicon.svg",
+    shortcut: "/toolroom-favicon.svg",
+    apple: "/toolroom-favicon.svg",
+  },
 };
 
 export default function RootLayout({
