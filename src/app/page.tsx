@@ -56,10 +56,14 @@ export default async function Home() {
         </section>
 
         <footer className="login-footer">
-          <span className="login-status-dot" />
-          SYSTEM SECURE
-          <span className="login-footer-divider">•</span>
-          EVERY TOOL ACCOUNTED FOR
+          <div className="login-footer-brand">
+            <span className="login-status-dot" />
+            SYSTEM SECURE
+            <span className="login-footer-divider">•</span>
+            EVERY TOOL ACCOUNTED FOR
+          </div>
+          <div className="login-footer-legal">© 2026 TOOLROOM. All rights reserved.</div>
+          <div className="login-footer-credit">Designed &amp; Developed by <a href="https://rumiweb.co.ke/" target="_blank" rel="noopener noreferrer">RUMI (rumiweb.co.ke)</a></div>
         </footer>
       </div>
     </main>
